@@ -1,0 +1,1265 @@
+﻿<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=yes,viewport-fit=cover">
+<title>⚡ Votação Rápida - Refeitório</title>
+<style>
+  :root{
+    --bg:#0b1220;
+    --card:#0f172a;
+    --card-soft:#111b31;
+    --panel:#1a253f;
+    --border:#2d3a5a;
+    --border-soft:#3e4c70;
+    --text:#e2e8f0;
+    --muted:#94a3b8;
+    --blue:#3b82f6;
+    --green:#22c55e;
+    --red:#ef4444;
+    --amber:#f59e0b;
+
+    --radius-xs:14px;
+    --radius-sm:18px;
+    --radius-md:22px;
+    --radius-lg:26px;
+    --radius-xl:30px;
+
+    --gap-1:clamp(6px,1.2vw,10px);
+    --gap-2:clamp(8px,1.8vw,12px);
+    --gap-3:clamp(10px,2vw,14px);
+    --gap-4:clamp(12px,2.6vw,16px);
+
+    --pad-page:max(10px, env(safe-area-inset-left));
+    --pad-page-right:max(10px, env(safe-area-inset-right));
+    --pad-top:max(10px, env(safe-area-inset-top));
+    --pad-bottom:max(10px, env(safe-area-inset-bottom));
+
+    --title-size:clamp(1.1rem, 2vw + .7rem, 1.45rem);
+    --body-size:clamp(.92rem, 1.1vw + .72rem, 1.05rem);
+    --small-size:clamp(.76rem, .8vw + .64rem, .88rem);
+    --emoji-size:clamp(1.9rem, 4vw + 1rem, 2.8rem);
+    --button-height:clamp(50px, 8vw, 60px);
+  }
+
+  *{
+    box-sizing:border-box;
+    margin:0;
+    padding:0;
+    -webkit-tap-highlight-color:transparent;
+    font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+  }
+
+  html, body{
+    width:100%;
+    min-height:100%;
+    background:var(--bg);
+    color:var(--text);
+    font-size:var(--body-size);
+    line-height:1.35;
+    overflow:hidden;
+  }
+
+  body{
+    display:flex;
+    flex-direction:column;
+  }
+
+  .container{
+    width:100%;
+    min-height:100dvh;
+    height:100dvh;
+    padding:
+      var(--pad-top)
+      var(--pad-page-right)
+      var(--pad-bottom)
+      var(--pad-page);
+    display:flex;
+    flex-direction:column;
+    gap:var(--gap-2);
+    background:var(--bg);
+    overflow:hidden;
+    position:relative;
+  }
+
+  .header{
+    display:flex;
+    flex-direction:column;
+    gap:var(--gap-2);
+    flex:0 0 auto;
+  }
+
+  .header-top{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:var(--gap-2);
+  }
+
+  h1{
+    font-size:var(--title-size);
+    font-weight:800;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    color:#fff;
+    min-width:0;
+    letter-spacing:-.02em;
+  }
+
+  h1 span{
+    font-size:clamp(1.45rem, 3vw + .85rem, 1.9rem);
+    flex:0 0 auto;
+  }
+
+  .badge{
+    background:var(--panel);
+    border:1.5px solid var(--border-soft);
+    border-radius:999px;
+    padding:7px 12px;
+    font-size:var(--small-size);
+    font-weight:800;
+    color:var(--muted);
+    white-space:nowrap;
+    flex:0 0 auto;
+  }
+
+  .date-card{
+    background:var(--panel);
+    border-radius:var(--radius-md);
+    padding:10px 12px;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    border:1.5px solid var(--border);
+    min-height:54px;
+  }
+
+  .date-icon{
+    background:rgba(59,130,246,.15);
+    color:var(--blue);
+    padding:8px 11px;
+    border-radius:999px;
+    font-weight:700;
+    font-size:.95rem;
+    flex:0 0 auto;
+  }
+
+  .date-text{
+    font-size:clamp(.84rem, .9vw + .7rem, 1rem);
+    font-weight:700;
+    min-width:0;
+    word-break:break-word;
+  }
+
+  .main-card{
+    background:var(--card);
+    border:1.5px solid var(--border);
+    border-radius:var(--radius-lg);
+    padding:12px;
+    display:flex;
+    flex-direction:column;
+    flex:1 1 auto;
+    min-height:0;
+    width:100%;
+    overflow:hidden;
+    transition:filter .25s ease, opacity .25s ease;
+  }
+
+  .main-card.disabled-ui{
+    filter:blur(2px);
+    opacity:.25;
+    pointer-events:none;
+    user-select:none;
+  }
+
+  .scroll-content{
+    flex:1 1 auto;
+    min-height:0;
+    overflow-y:auto;
+    overflow-x:hidden;
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+    padding-right:2px;
+    scrollbar-width:thin;
+    overscroll-behavior:contain;
+  }
+
+  .scroll-content::-webkit-scrollbar{
+    width:6px;
+  }
+
+  .scroll-content::-webkit-scrollbar-thumb{
+    background:var(--border-soft);
+    border-radius:999px;
+  }
+
+  .etapas-row{
+    display:grid;
+    grid-template-columns:repeat(3, minmax(0, 1fr));
+    gap:6px;
+    background:var(--bg);
+    border-radius:999px;
+    padding:6px;
+    border:1.5px solid var(--border);
+  }
+
+  .etapa-item{
+    min-width:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+    padding:10px 6px;
+    border-radius:999px;
+    font-weight:800;
+    font-size:clamp(.68rem, .7vw + .56rem, .9rem);
+    color:var(--muted);
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+
+  .etapa-item.active-step{
+    background:rgba(59,130,246,.2);
+    color:var(--blue);
+    border:1.5px solid var(--blue);
+  }
+
+  .etapa-num{
+    background:var(--panel);
+    border-radius:50%;
+    width:26px;
+    height:26px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:.78rem;
+    font-weight:800;
+    flex:0 0 auto;
+  }
+
+  .active-step .etapa-num{
+    background:var(--blue);
+    color:#fff;
+  }
+
+  .step-chip-auto{
+    font-size:.68rem;
+    background:#22c55e20;
+    padding:3px 7px;
+    border-radius:999px;
+    color:var(--green);
+    flex:0 0 auto;
+  }
+
+  .section-block{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+
+  .section-title{
+    font-size:clamp(.9rem, .9vw + .76rem, 1.08rem);
+    color:var(--muted);
+    font-weight:700;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    flex-wrap:wrap;
+  }
+
+  .title-chip{
+    color:var(--green);
+    background:#22c55e20;
+    padding:4px 10px;
+    border-radius:999px;
+    font-size:.8rem;
+    line-height:1;
+  }
+
+  .turnos-row,
+  .refeicoes-row{
+    display:flex;
+    align-items:stretch;
+    gap:10px;
+    overflow-x:auto;
+    overflow-y:hidden;
+    padding:2px 0 8px 0;
+    scrollbar-width:thin;
+    -webkit-overflow-scrolling:touch;
+    scroll-snap-type:x proximity;
+  }
+
+  .turnos-row::-webkit-scrollbar,
+  .refeicoes-row::-webkit-scrollbar{
+    height:5px;
+  }
+
+  .turnos-row::-webkit-scrollbar-thumb,
+  .refeicoes-row::-webkit-scrollbar-thumb{
+    background:var(--border-soft);
+    border-radius:999px;
+  }
+
+  .btn-turno{
+    background:var(--bg);
+    border:1.5px solid var(--border);
+    border-radius:999px;
+    padding:10px 16px;
+    font-size:clamp(.88rem, .8vw + .74rem, 1rem);
+    font-weight:800;
+    color:var(--text);
+    cursor:pointer;
+    min-height:var(--button-height);
+    min-width:max-content;
+    white-space:nowrap;
+    touch-action:manipulation;
+    flex-shrink:0;
+    scroll-snap-align:start;
+  }
+
+  .btn-turno:active{
+    background:var(--panel);
+    transform:scale(.97);
+  }
+
+  .btn-turno.active{
+    background:rgba(59,130,246,.15);
+    border-color:var(--blue);
+    border-width:2px;
+  }
+
+  .btn-turno:disabled{
+    opacity:.4;
+    cursor:not-allowed;
+  }
+
+  .ref-card{
+    background:var(--bg);
+    border:1.5px solid var(--border);
+    border-radius:var(--radius-md);
+    padding:14px;
+    min-width:min(72vw, 220px);
+    max-width:240px;
+    flex-shrink:0;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    scroll-snap-align:start;
+  }
+
+  .ref-card.auto-selected{
+    background:rgba(59,130,246,.15);
+    border-color:var(--blue);
+    border-width:2px;
+  }
+
+  .ref-name{
+    font-size:clamp(.98rem, 1vw + .8rem, 1.18rem);
+    font-weight:800;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+
+  .ref-time{
+    background:var(--panel);
+    border:1.5px solid var(--border-soft);
+    border-radius:999px;
+    padding:6px 10px;
+    font-size:clamp(.76rem, .7vw + .66rem, .92rem);
+    font-weight:700;
+    color:var(--muted);
+    display:inline-block;
+    width:fit-content;
+  }
+
+  .ref-status{
+    font-size:clamp(.74rem, .7vw + .62rem, .9rem);
+    color:var(--green);
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+
+  .ref-closed{
+    color:var(--red);
+    font-size:clamp(.74rem, .7vw + .62rem, .9rem);
+  }
+
+  .emojis-grid{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:10px;
+    margin-top:2px;
+  }
+
+  .emoji-option{
+    background:var(--bg);
+    border:1.5px solid var(--border);
+    border-radius:var(--radius-md);
+    padding:12px 8px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    cursor:pointer;
+    min-height:96px;
+    touch-action:manipulation;
+  }
+
+  .emoji-option:active{
+    background:var(--panel);
+    transform:scale(.96);
+  }
+
+  .emoji-option.active{
+    background:rgba(59,130,246,.15);
+    border-color:var(--blue);
+    border-width:2px;
+  }
+
+  .emoji-large{
+    font-size:var(--emoji-size);
+    line-height:1;
+  }
+
+  .emoji-label{
+    font-size:clamp(.78rem, .7vw + .66rem, .96rem);
+    font-weight:700;
+    color:var(--muted);
+    text-align:center;
+  }
+
+  .status-box{
+    background:var(--panel);
+    border-radius:var(--radius-md);
+    padding:14px;
+    border-left:5px solid var(--muted);
+    font-size:clamp(.84rem, .8vw + .7rem, 1rem);
+    display:flex;
+    align-items:center;
+    gap:10px;
+    min-height:60px;
+    flex:0 0 auto;
+  }
+
+  .status-ok{
+    border-left-color:var(--green);
+    background:rgba(34,197,94,.1);
+    color:var(--green);
+  }
+
+  .status-err{
+    border-left-color:var(--red);
+    background:rgba(239,68,68,.1);
+    color:var(--red);
+  }
+
+  .status-warn{
+    border-left-color:var(--amber);
+    background:rgba(245,158,11,.1);
+    color:var(--amber);
+  }
+
+  .feedback-icon{
+    font-size:clamp(1.25rem, 1vw + 1rem, 1.7rem);
+    flex:0 0 auto;
+  }
+
+  .overlay-lock{
+    position:absolute;
+    inset:0;
+    z-index:50;
+    display:none;
+    align-items:center;
+    justify-content:center;
+    padding:18px;
+    background:rgba(11,18,32,.78);
+    backdrop-filter:blur(6px);
+  }
+
+  .overlay-lock.show{
+    display:flex;
+  }
+
+  .countdown-card{
+    width:min(100%, 560px);
+    background:linear-gradient(180deg, #111b31 0%, #0f172a 100%);
+    border:1.5px solid #33446b;
+    border-radius:var(--radius-xl);
+    padding:22px 16px;
+    box-shadow:0 20px 60px rgba(0,0,0,.35);
+    text-align:center;
+  }
+
+  .countdown-icon{
+    font-size:clamp(2rem, 3vw + 1rem, 2.8rem);
+    line-height:1;
+    margin-bottom:10px;
+  }
+
+  .countdown-title{
+    font-size:clamp(1.02rem, 1vw + .86rem, 1.25rem);
+    font-weight:800;
+    color:#fff;
+    margin-bottom:8px;
+  }
+
+  .countdown-subtitle{
+    font-size:clamp(.8rem, .8vw + .66rem, .95rem);
+    color:var(--muted);
+    margin-bottom:18px;
+  }
+
+  .next-meal-chip{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    padding:10px 14px;
+    border-radius:999px;
+    background:rgba(59,130,246,.12);
+    border:1px solid rgba(59,130,246,.28);
+    color:#93c5fd;
+    font-weight:700;
+    font-size:clamp(.78rem, .7vw + .66rem, .94rem);
+    margin-bottom:18px;
+    max-width:100%;
+    text-align:center;
+    line-height:1.35;
+  }
+
+  .countdown-timer{
+    display:grid;
+    grid-template-columns:repeat(3, minmax(0, 1fr));
+    gap:10px;
+    margin-bottom:16px;
+  }
+
+  .time-box{
+    background:var(--bg);
+    border:1.5px solid var(--border);
+    border-radius:var(--radius-md);
+    padding:12px 8px;
+    min-width:0;
+  }
+
+  .time-num{
+    font-size:clamp(1.4rem, 2vw + 1rem, 2.2rem);
+    font-weight:900;
+    color:#fff;
+    line-height:1;
+    margin-bottom:4px;
+  }
+
+  .time-label{
+    font-size:clamp(.62rem, .5vw + .56rem, .76rem);
+    font-weight:800;
+    color:var(--muted);
+    text-transform:uppercase;
+    letter-spacing:.08em;
+  }
+
+  .countdown-info{
+    font-size:clamp(.76rem, .7vw + .64rem, .9rem);
+    color:#cbd5e1;
+    line-height:1.5;
+  }
+
+  @keyframes pulse-focus{
+    0%{ box-shadow:0 0 0 0 rgba(59,130,246,.7); }
+    70%{ box-shadow:0 0 0 10px rgba(59,130,246,0); }
+    100%{ box-shadow:0 0 0 0 rgba(59,130,246,0); }
+  }
+
+  .action-focus{
+    animation:pulse-focus 1.5s infinite;
+    border-color:var(--blue) !important;
+    border-width:2px !important;
+    z-index:2;
+  }
+
+  @media (max-width: 520px){
+    .container{
+      gap:8px;
+    }
+
+    .main-card{
+      padding:10px;
+      border-radius:22px;
+    }
+
+    .scroll-content{
+      gap:12px;
+    }
+
+    .etapas-row{
+      gap:4px;
+      padding:4px;
+    }
+
+    .etapa-item{
+      padding:8px 4px;
+      gap:4px;
+      font-size:.7rem;
+    }
+
+    .etapa-num{
+      width:22px;
+      height:22px;
+      font-size:.68rem;
+    }
+
+    .step-chip-auto{
+      display:none;
+    }
+
+    .ref-card{
+      min-width:168px;
+    }
+
+    .emoji-option{
+      min-height:88px;
+      padding:10px 6px;
+    }
+
+    .status-box{
+      min-height:54px;
+      padding:12px;
+    }
+
+    .countdown-card{
+      padding:18px 14px;
+      border-radius:24px;
+    }
+  }
+
+  @media (max-width: 390px){
+    .header-top{
+      align-items:flex-start;
+      flex-direction:column;
+    }
+
+    .badge{
+      align-self:flex-start;
+    }
+
+    .etapa-item{
+      font-size:.64rem;
+    }
+
+    .btn-turno{
+      padding:10px 14px;
+      min-height:48px;
+      font-size:.84rem;
+    }
+
+    .ref-card{
+      min-width:155px;
+      padding:12px;
+    }
+
+    .emoji-option{
+      min-height:80px;
+    }
+
+    .emoji-label{
+      font-size:.76rem;
+    }
+
+    .countdown-timer{
+      gap:8px;
+    }
+  }
+
+  @media (max-height: 760px){
+    .container{
+      gap:8px;
+    }
+
+    .header{
+      gap:6px;
+    }
+
+    .date-card{
+      min-height:48px;
+      padding:8px 12px;
+    }
+
+    .main-card{
+      padding:10px;
+    }
+
+    .scroll-content{
+      gap:12px;
+    }
+
+    .btn-turno{
+      min-height:48px;
+    }
+
+    .emoji-option{
+      min-height:82px;
+    }
+
+    .countdown-card{
+      padding:18px 14px;
+    }
+  }
+
+  @media (max-width: 340px){
+    .emojis-grid{
+      grid-template-columns:1fr;
+    }
+
+    .ref-card{
+      min-width:145px;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <div class="header-top">
+      <h1>
+        <span>⚡</span>
+        Votação Rápida
+      </h1>
+      <span class="badge" id="modeTag">⏰ Auto</span>
+    </div>
+
+    <div class="date-card">
+      <div class="date-icon">📅</div>
+      <div class="date-text" id="todayTag"></div>
+    </div>
+  </div>
+
+  <div class="main-card" id="mainCard">
+    <div class="scroll-content">
+
+      <div class="etapas-row" id="etapasContainer">
+        <div class="etapa-item" id="etapa1">
+          <span class="etapa-num">1</span>
+          <span>Turno</span>
+        </div>
+        <div class="etapa-item" id="etapa2">
+          <span class="etapa-num">2</span>
+          <span>Refeição</span>
+          <span class="step-chip-auto">auto</span>
+        </div>
+        <div class="etapa-item" id="etapa3">
+          <span class="etapa-num">3</span>
+          <span>Nota</span>
+        </div>
+      </div>
+
+      <div class="section-block">
+        <div class="section-title">1️⃣ Escolha seu turno</div>
+        <div class="turnos-row" id="turnosBtns"></div>
+      </div>
+
+      <div class="section-block">
+        <div class="section-title">
+          2️⃣ Refeição
+          <span class="title-chip">selecionada</span>
+        </div>
+        <div class="refeicoes-row" id="refeicoesContainer"></div>
+      </div>
+
+      <div class="section-block">
+        <div class="section-title">3️⃣ Como estava? (toque e já vota)</div>
+        <div class="emojis-grid" id="opts">
+          <div class="emoji-option" data-val="1">
+            <span class="emoji-large">😖</span>
+            <span class="emoji-label">Péssimo</span>
+          </div>
+          <div class="emoji-option" data-val="2">
+            <span class="emoji-large">🙁</span>
+            <span class="emoji-label">Ruim</span>
+          </div>
+          <div class="emoji-option" data-val="3">
+            <span class="emoji-large">😐</span>
+            <span class="emoji-label">Regular</span>
+          </div>
+          <div class="emoji-option" data-val="4">
+            <span class="emoji-large">🙂</span>
+            <span class="emoji-label">Bom</span>
+          </div>
+          <div class="emoji-option" data-val="5">
+            <span class="emoji-large">🤩</span>
+            <span class="emoji-label">Ótimo</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="status" class="status-box">
+        <span class="feedback-icon">👆</span>
+        <span id="statusText">Escolha o turno</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay-lock" id="overlayLock">
+    <div class="countdown-card">
+      <div class="countdown-icon">⏳</div>
+      <div class="countdown-title">Votação indisponível no momento</div>
+      <div class="countdown-subtitle">A tela será liberada automaticamente no próximo horário disponível</div>
+
+      <div class="next-meal-chip" id="nextMealChip">Próxima refeição</div>
+
+      <div class="countdown-timer">
+        <div class="time-box">
+          <div class="time-num" id="cdHours">00</div>
+          <div class="time-label">Horas</div>
+        </div>
+        <div class="time-box">
+          <div class="time-num" id="cdMinutes">00</div>
+          <div class="time-label">Min</div>
+        </div>
+        <div class="time-box">
+          <div class="time-num" id="cdSeconds">00</div>
+          <div class="time-label">Seg</div>
+        </div>
+      </div>
+
+      <div class="countdown-info" id="countdownInfo">
+        Aguarde a abertura do próximo horário.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API_VOTAR = './votar.php';
+const API_GET   = './get.php';
+
+const TURNOS_ORDER = ['comercial','t1','t2','t3'];
+const TURNOS_LABEL = {
+  comercial:'👥 Comercial',
+  t1:'1️⃣ 1º Turno',
+  t2:'2️⃣ 2º Turno',
+  t3:'3️⃣ 3º Turno'
+};
+
+const SCHEDULE = {
+  comercial:[
+    {id:'desjejum',nome:'🥐 Desjejum',inicio:'06:20',fim:'07:00'},
+    {id:'almoco',  nome:'🍛 Almoço',  inicio:'10:00',fim:'13:30'},
+    {id:'lanche1', nome:'☕ Lanche I',inicio:'16:00',fim:'17:15'}
+  ],
+  t1:[
+    {id:'desjejum',nome:'🥐 Desjejum',inicio:'06:20',fim:'07:00'},
+    {id:'almoco',  nome:'🍛 Almoço',  inicio:'10:00',fim:'13:30'},
+    {id:'lanche1', nome:'☕ Lanche I',inicio:'15:00',fim:'15:15'}
+  ],
+  t2:[
+    {id:'lanche1',nome:'☕ Lanche I',inicio:'14:20',fim:'15:00'},
+    {id:'jantar', nome:'🍽️ Jantar',  inicio:'18:00',fim:'21:30'},
+    {id:'lanche2',nome:'🌙 Lanche II',inicio:'23:00',fim:'23:15'}
+  ],
+  t3:[
+    {id:'desjejum',nome:'🥐 Desjejum',inicio:'07:00',fim:'07:15'},
+    {id:'lanche2',nome:'🌙 Lanche II',inicio:'22:20',fim:'23:00'},
+    {id:'ceia',   nome:'🍜 Ceia',    inicio:'01:00',fim:'04:00'}
+  ]
+};
+
+const ALL_MEALS = Object.entries(SCHEDULE).flatMap(([turno, refeicoes]) =>
+  refeicoes.map(ref => ({ ...ref, turno }))
+);
+
+let selTurno = null;
+let selMeal = null;
+let selValor = null;
+let lastAlreadyVoted = false;
+let isSending = false;
+let lockedBySchedule = false;
+
+const statusDiv = document.getElementById('status');
+const overlayLock = document.getElementById('overlayLock');
+const mainCard = document.getElementById('mainCard');
+const nextMealChip = document.getElementById('nextMealChip');
+const countdownInfo = document.getElementById('countdownInfo');
+const cdHours = document.getElementById('cdHours');
+const cdMinutes = document.getElementById('cdMinutes');
+const cdSeconds = document.getElementById('cdSeconds');
+
+const d = new Date();
+document.getElementById('todayTag').innerHTML =
+  `${d.toLocaleDateString('pt-BR', { weekday: 'short' }).toUpperCase()} ${d.toLocaleDateString('pt-BR')}`;
+
+const toMin = hm => {
+  const [h, m] = hm.split(':').map(Number);
+  return h * 60 + m;
+};
+
+const nowMin = () => {
+  const d = new Date();
+  return d.getHours() * 60 + d.getMinutes();
+};
+
+function inRangeNow(startHM, endHM){
+  const a = toMin(startHM);
+  const b = toMin(endHM);
+  const n = nowMin();
+  return (a <= b) ? (n >= a && n <= b) : (n >= a || n <= b);
+}
+
+function turnoTemRefeicaoAberta(turno){
+  return (SCHEDULE[turno] || []).some(ref => inRangeNow(ref.inicio, ref.fim));
+}
+
+function getRefeicaoAutomatica(turno){
+  if (!turno) return null;
+  return (SCHEDULE[turno] || []).find(ref => inRangeNow(ref.inicio, ref.fim)) || null;
+}
+
+function hasAnyMealOpen(){
+  return ALL_MEALS.some(ref => inRangeNow(ref.inicio, ref.fim));
+}
+
+function nextOccurrenceDateTime(hm){
+  const [h, m] = hm.split(':').map(Number);
+  const now = new Date();
+  const target = new Date(now);
+  target.setHours(h, m, 0, 0);
+
+  if (target <= now) {
+    target.setDate(target.getDate() + 1);
+  }
+
+  return target;
+}
+
+function getNextMealGlobal(){
+  const candidates = ALL_MEALS.map(ref => ({
+    ...ref,
+    target: nextOccurrenceDateTime(ref.inicio)
+  })).sort((a, b) => a.target - b.target);
+
+  return candidates[0] || null;
+}
+
+function format2(n){
+  return String(n).padStart(2, '0');
+}
+
+function updateLockState(){
+  const openNow = hasAnyMealOpen();
+  lockedBySchedule = !openNow;
+
+  if (!lockedBySchedule) {
+    overlayLock.classList.remove('show');
+    mainCard.classList.remove('disabled-ui');
+    return;
+  }
+
+  const nextMeal = getNextMealGlobal();
+  if (!nextMeal) return;
+
+  const now = new Date();
+  let diff = Math.max(0, nextMeal.target.getTime() - now.getTime());
+
+  const hours = Math.floor(diff / 3600000);
+  diff -= hours * 3600000;
+  const minutes = Math.floor(diff / 60000);
+  diff -= minutes * 60000;
+  const seconds = Math.floor(diff / 1000);
+
+  cdHours.textContent = format2(hours);
+  cdMinutes.textContent = format2(minutes);
+  cdSeconds.textContent = format2(seconds);
+
+  nextMealChip.textContent = `${TURNOS_LABEL[nextMeal.turno]} • ${nextMeal.nome} às ${nextMeal.inicio}`;
+  countdownInfo.textContent = `A votação será liberada automaticamente quando abrir o horário de ${nextMeal.nome}.`;
+
+  overlayLock.classList.add('show');
+  mainCard.classList.add('disabled-ui');
+
+  if (!selTurno) {
+    statusDiv.className = 'status-box status-warn';
+    statusDiv.innerHTML = `<span class="feedback-icon">⏳</span><span>Fora do horário de votação</span>`;
+  }
+}
+
+function buildTurnos(){
+  const cont = document.getElementById('turnosBtns');
+  cont.innerHTML = '';
+
+  TURNOS_ORDER.forEach(turno => {
+    const b = document.createElement('button');
+    b.className = 'btn-turno';
+    b.dataset.turno = turno;
+    b.textContent = TURNOS_LABEL[turno];
+
+    b.addEventListener('click', () => {
+      if (b.disabled || isSending || lockedBySchedule) return;
+
+      selTurno = turno;
+      selMeal = getRefeicaoAutomatica(turno);
+      selValor = null;
+      lastAlreadyVoted = false;
+
+      updateAll();
+
+      if (selMeal) {
+        fetchFeedback();
+      }
+    });
+
+    cont.appendChild(b);
+  });
+
+  updateTurnosStatus();
+}
+
+function updateTurnosStatus(){
+  document.querySelectorAll('#turnosBtns .btn-turno').forEach(btn => {
+    const turno = btn.dataset.turno;
+    btn.disabled = lockedBySchedule || !turnoTemRefeicaoAberta(turno) || isSending;
+    btn.classList.toggle('active', btn.dataset.turno === selTurno);
+  });
+}
+
+function renderRefeicoesAutomaticas(){
+  const container = document.getElementById('refeicoesContainer');
+  container.innerHTML = '';
+
+  if (!selTurno) {
+    container.innerHTML = '<div style="color:#94a3b8;padding:14px;font-size:1rem;">Selecione um turno</div>';
+    return;
+  }
+
+  const refeicoes = SCHEDULE[selTurno] || [];
+
+  refeicoes.forEach(ref => {
+    const aberto = inRangeNow(ref.inicio, ref.fim);
+    const isSelected = selMeal?.id === ref.id;
+
+    const el = document.createElement('div');
+    el.className = `ref-card${aberto && isSelected ? ' auto-selected' : ''}`;
+
+    el.innerHTML = `
+      <span class="ref-name">${ref.nome}</span>
+      <span class="ref-time">${ref.inicio}–${ref.fim}</span>
+      ${aberto
+        ? '<span class="ref-status">✅ Disponível agora</span>'
+        : '<span class="ref-closed">⏰ Fechado</span>'
+      }
+    `;
+
+    container.appendChild(el);
+  });
+
+  setTimeout(() => {
+    const selected = container.querySelector('.auto-selected');
+    if (selected) {
+      selected.scrollIntoView({ behavior:'smooth', inline:'center', block:'nearest' });
+    }
+  }, 100);
+}
+
+async function fetchFeedback(){
+  if (!selTurno || !selMeal || lockedBySchedule) return;
+
+  try {
+    const r = await fetch(`${API_GET}?turno=${encodeURIComponent(selTurno)}&refeicao_id=${encodeURIComponent(selMeal.id)}`);
+    const j = await r.json();
+
+    if (j?.ok && j.scope === 'meal') {
+      lastAlreadyVoted = !!j.already_voted;
+
+      if (lastAlreadyVoted) {
+        statusDiv.className = 'status-box status-err';
+        statusDiv.innerHTML = `<span class="feedback-icon">⚠️</span><span>Você já votou nesta refeição</span>`;
+      } else {
+        statusDiv.className = 'status-box status-warn';
+        statusDiv.innerHTML = `<span class="feedback-icon">3️⃣</span><span>Toque em um emoji para votar</span>`;
+      }
+    }
+  } catch (e) {
+    statusDiv.className = 'status-box status-warn';
+    statusDiv.innerHTML = `<span class="feedback-icon">3️⃣</span><span>Toque em um emoji para votar</span>`;
+  }
+}
+
+function highlightValor(){
+  document.querySelectorAll('#opts .emoji-option').forEach(o => {
+    o.classList.toggle('active', o.dataset.val === String(selValor));
+  });
+}
+
+function updateEtapas(){
+  document.getElementById('etapa1').classList.remove('active-step');
+  document.getElementById('etapa2').classList.remove('active-step');
+  document.getElementById('etapa3').classList.remove('active-step');
+
+  if (!selTurno) {
+    document.getElementById('etapa1').classList.add('active-step');
+  } else if (!selMeal) {
+    document.getElementById('etapa2').classList.add('active-step');
+  } else if (!selValor && !lastAlreadyVoted) {
+    document.getElementById('etapa3').classList.add('active-step');
+  }
+}
+
+function updateUI(){
+  updateLockState();
+  updateTurnosStatus();
+  renderRefeicoesAutomaticas();
+  highlightValor();
+  updateEtapas();
+
+  if (lockedBySchedule) {
+    return;
+  }
+
+  if (!selTurno) {
+    statusDiv.className = 'status-box';
+    statusDiv.innerHTML = `<span class="feedback-icon">👆</span><span>Escolha o turno</span>`;
+    updateFocus();
+    return;
+  }
+
+  if (!selMeal) {
+    statusDiv.className = 'status-box status-warn';
+    statusDiv.innerHTML = `<span class="feedback-icon">⏰</span><span>Nenhuma refeição disponível</span>`;
+    updateFocus();
+    return;
+  }
+
+  if (!inRangeNow(selMeal.inicio, selMeal.fim)) {
+    statusDiv.className = 'status-box status-warn';
+    statusDiv.innerHTML = `<span class="feedback-icon">⏰</span><span>Refeição fechada</span>`;
+    updateFocus();
+    return;
+  }
+
+  if (lastAlreadyVoted) {
+    statusDiv.className = 'status-box status-err';
+    statusDiv.innerHTML = `<span class="feedback-icon">⚠️</span><span>Você já votou nesta refeição</span>`;
+    updateFocus();
+    return;
+  }
+
+  if (!selValor) {
+    statusDiv.className = 'status-box status-warn';
+    statusDiv.innerHTML = `<span class="feedback-icon">3️⃣</span><span>Toque em um emoji para votar</span>`;
+  }
+
+  updateFocus();
+}
+
+function updateFocus(){
+  document.querySelectorAll('.action-focus').forEach(e => e.classList.remove('action-focus'));
+
+  if (isSending || lockedBySchedule) return;
+
+  if (!selTurno) {
+    document.querySelectorAll('#turnosBtns .btn-turno:not(:disabled)').forEach(e => e.classList.add('action-focus'));
+  } else if (!selValor && !lastAlreadyVoted && selMeal && inRangeNow(selMeal.inicio, selMeal.fim)) {
+    document.querySelectorAll('#opts .emoji-option').forEach(e => e.classList.add('action-focus'));
+  }
+}
+
+function updateAll(){
+  updateUI();
+}
+
+async function enviarVoto(valor){
+  if (isSending || !selTurno || !selMeal || lastAlreadyVoted || lockedBySchedule) return;
+
+  if (!inRangeNow(selMeal.inicio, selMeal.fim)) {
+    updateUI();
+    return;
+  }
+
+  isSending = true;
+
+  try {
+    const resp = await fetch(API_VOTAR, {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json' },
+      body: JSON.stringify({
+        turno: selTurno,
+        refeicao_id: selMeal.id,
+        nota: valor
+      })
+    });
+
+    const data = await resp.json();
+    const msg = data?.msg || '';
+    const isDup = msg.toLowerCase().includes('ja votou') || data?.ok === false;
+
+    if (resp.ok && !isDup) {
+      statusDiv.className = 'status-box status-ok';
+      statusDiv.innerHTML = `<span class="feedback-icon">🎉</span><span>${msg || 'Voto registrado!'}</span>`;
+      setTimeout(() => window.location.reload(), 2000);
+    } else {
+      statusDiv.className = 'status-box status-err';
+      statusDiv.innerHTML = `<span class="feedback-icon">⚠️</span><span>${msg || 'Você já votou'}</span>`;
+      lastAlreadyVoted = true;
+      setTimeout(() => window.location.reload(), 2000);
+    }
+  } catch (e) {
+    statusDiv.className = 'status-box status-err';
+    statusDiv.innerHTML = `<span class="feedback-icon">📡</span><span>Sem conexão</span>`;
+  } finally {
+    isSending = false;
+    updateUI();
+  }
+}
+
+document.querySelectorAll('#opts .emoji-option').forEach(opt => {
+  opt.addEventListener('click', async () => {
+    if (isSending || !selTurno || !selMeal || lastAlreadyVoted || lockedBySchedule) return;
+
+    const valor = Number(opt.dataset.val);
+    selValor = valor;
+    highlightValor();
+    updateUI();
+    await enviarVoto(valor);
+  });
+});
+
+setInterval(() => {
+  if (lockedBySchedule !== !hasAnyMealOpen()) {
+    if (hasAnyMealOpen()) {
+      selTurno = null;
+      selMeal = null;
+      selValor = null;
+      lastAlreadyVoted = false;
+    }
+  }
+
+  if (selTurno && !turnoTemRefeicaoAberta(selTurno)) {
+    selTurno = null;
+    selMeal = null;
+    selValor = null;
+    lastAlreadyVoted = false;
+  } else if (selTurno && !lockedBySchedule) {
+    const novaRef = getRefeicaoAutomatica(selTurno);
+    if (novaRef && (!selMeal || novaRef.id !== selMeal.id)) {
+      selMeal = novaRef;
+      selValor = null;
+      lastAlreadyVoted = false;
+      updateAll();
+      fetchFeedback();
+      return;
+    }
+  }
+
+  updateAll();
+}, 1000);
+
+buildTurnos();
+updateAll();
+</script>
+</body>
+</html>

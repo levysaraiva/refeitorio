@@ -1,0 +1,192 @@
+1. Script para habilitar a verificação
+
+Cria o índice único apenas se ele não existir:
+
+IF NOT EXISTS (
+    SELECT 1
+    FROM sys.indexes
+    WHERE name = 'UX_IS_REF_DiaTurnoRefeicaoDevice'
+      AND object_id = OBJECT_ID('dbo.IS_REFEITORIO')
+)
+BEGIN
+    CREATE UNIQUE INDEX UX_IS_REF_DiaTurnoRefeicaoDevice
+        ON dbo.IS_REFEITORIO (data_ref, turno, refeicao_id, device_id);
+END
+GO
+
+
+2. Script para desabilitar a verificação
+
+Remove o índice único:
+
+IF EXISTS (
+    SELECT 1
+    FROM sys.indexes
+    WHERE name = 'UX_IS_REF_DiaTurnoRefeicaoDevice'
+      AND object_id = OBJECT_ID('dbo.IS_REFEITORIO')
+)
+BEGIN
+    DROP INDEX UX_IS_REF_DiaTurnoRefeicaoDevice
+        ON dbo.IS_REFEITORIO;
+END
+GO
+
+
+
+3. encontra duplicados e remove e aplica a trava 
+
+USE [AUTOMACAO_FABRICA];
+GO
+
+/* =========================================================
+   1) VALIDAR DUPLICADOS EXISTENTES
+   ========================================================= */
+SELECT
+    data_ref,
+    turno,
+    refeicao_id,
+    device_id,
+    COUNT(*) AS total
+FROM dbo.IS_REFEITORIO
+GROUP BY
+    data_ref,
+    turno,
+    refeicao_id,
+    device_id
+HAVING COUNT(*) > 1
+ORDER BY total DESC, data_ref, turno, refeicao_id;
+GO
+
+
+/* =========================================================
+   2) OPCIONAL - VER REGISTROS DUPLICADOS COMPLETOS
+   ========================================================= */
+;WITH Duplicados AS
+(
+    SELECT
+        id,
+        data_ref,
+        turno,
+        refeicao_id,
+        device_id,
+        ROW_NUMBER() OVER
+        (
+            PARTITION BY data_ref, turno, refeicao_id, device_id
+            ORDER BY id ASC
+        ) AS rn
+    FROM dbo.IS_REFEITORIO
+)
+SELECT R.*
+FROM dbo.IS_REFEITORIO R
+INNER JOIN Duplicados D
+    ON D.id = R.id
+WHERE D.rn > 1
+ORDER BY R.data_ref, R.turno, R.refeicao_id, R.device_id, R.id;
+GO
+
+
+/* =========================================================
+   3) REMOVER DUPLICADOS
+   REGRA:
+   - mantém o menor ID de cada grupo
+   - remove os demais
+   ========================================================= */
+BEGIN TRANSACTION;
+
+;WITH Duplicados AS
+(
+    SELECT
+        id,
+        ROW_NUMBER() OVER
+        (
+            PARTITION BY data_ref, turno, refeicao_id, device_id
+            ORDER BY id ASC
+        ) AS rn
+    FROM dbo.IS_REFEITORIO
+)
+DELETE R
+FROM dbo.IS_REFEITORIO R
+INNER JOIN Duplicados D
+    ON D.id = R.id
+WHERE D.rn > 1;
+
+-- confira quantos sobraram duplicados
+SELECT
+    data_ref,
+    turno,
+    refeicao_id,
+    device_id,
+    COUNT(*) AS total
+FROM dbo.IS_REFEITORIO
+GROUP BY
+    data_ref,
+    turno,
+    refeicao_id,
+    device_id
+HAVING COUNT(*) > 1;
+
+COMMIT TRANSACTION;
+GO
+
+
+/* =========================================================
+   4) OPCIONAL - GARANTIR QUE CAMPOS NÃO VENHAM NULOS/VAZIOS
+   Faça isso apenas se fizer sentido na sua regra de negócio
+   ========================================================= */
+
+-- Verificar se há nulos
+SELECT
+    SUM(CASE WHEN data_ref    IS NULL THEN 1 ELSE 0 END) AS data_ref_nulos,
+    SUM(CASE WHEN turno       IS NULL THEN 1 ELSE 0 END) AS turno_nulos,
+    SUM(CASE WHEN refeicao_id IS NULL THEN 1 ELSE 0 END) AS refeicao_id_nulos,
+    SUM(CASE WHEN device_id   IS NULL THEN 1 ELSE 0 END) AS device_id_nulos
+FROM dbo.IS_REFEITORIO;
+GO
+
+-- Verificar vazios em campos texto
+SELECT *
+FROM dbo.IS_REFEITORIO
+WHERE LTRIM(RTRIM(ISNULL(turno, ''))) = ''
+   OR LTRIM(RTRIM(ISNULL(refeicao_id, ''))) = ''
+   OR LTRIM(RTRIM(ISNULL(device_id, ''))) = '';
+GO
+
+
+/* =========================================================
+   5) REMOVER ÍNDICE ANTIGO, SE EXISTIR
+   ========================================================= */
+IF EXISTS
+(
+    SELECT 1
+    FROM sys.indexes
+    WHERE name = 'UX_IS_REF_DiaTurnoRefeicaoDevice'
+      AND object_id = OBJECT_ID('dbo.IS_REFEITORIO')
+)
+BEGIN
+    DROP INDEX UX_IS_REF_DiaTurnoRefeicaoDevice
+    ON dbo.IS_REFEITORIO;
+END
+GO
+
+
+/* =========================================================
+   6) APLICAR REGRA DE UNICIDADE
+   1 device só pode votar 1 vez por:
+   data_ref + turno + refeicao_id + device_id
+   ========================================================= */
+CREATE UNIQUE INDEX UX_IS_REF_DiaTurnoRefeicaoDevice
+    ON dbo.IS_REFEITORIO (data_ref, turno, refeicao_id, device_id);
+GO
+
+
+/* =========================================================
+   7) VALIDAÇÃO FINAL
+   ========================================================= */
+SELECT
+    name AS nome_indice,
+    is_unique,
+    type_desc
+FROM sys.indexes
+WHERE object_id = OBJECT_ID('dbo.IS_REFEITORIO')
+  AND name = 'UX_IS_REF_DiaTurnoRefeicaoDevice';
+GO

@@ -1,0 +1,219 @@
+﻿<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QR — S.S (QR a cada 2s, expira 60s após abrir)</title>
+<meta name="color-scheme" content="light">
+<style>
+  :root{
+    /* Paleta clara */
+    --bg:#FFFFFF; /* mesma cor do fundo da logo */
+    --ink:#0f172a; --muted:#475569; --accent:#2563eb;
+    --pad:clamp(12px,4vmin,32px); --gap:clamp(16px,4vmin,48px);
+    --qr-pad:clamp(6px,1.5vmin,12px); --qr-radius:16px;
+    --qr-shadow:0 14px 40px #00000014, inset 0 0 0 1px #00000010;
+    --bad:#ef4444; --ok:#16a34a;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font:16px/1.45 system-ui,Segoe UI,Roboto,Arial;
+    display:grid; place-items:center;
+  }
+
+  /* Logo fixa no canto superior esquerdo */
+  .brand{
+    position:fixed; top:12px; left:12px; z-index:10;
+    display:flex; align-items:center; gap:10px;
+    padding:0; background:transparent;
+    backdrop-filter:none; box-shadow:none; border-radius:0;
+  }
+  .brand img{
+    height:200px; /* ajuste manual do tamanho da logo */
+    width:auto; display:block;
+    border:none; border-radius:0; box-shadow:none;
+  }
+
+  .wrap{width:min(1200px,100vw); padding:var(--pad)}
+  .content{display:grid; align-items:center; gap:var(--gap); grid-template-columns:minmax(240px,60vmin) 1fr}
+  @media (max-width:820px){.content{grid-template-columns:1fr}}
+
+  .qr-box{
+    background:#fff; border-radius:var(--qr-radius); padding:var(--qr-pad);
+    box-shadow:var(--qr-shadow); width:100%; aspect-ratio:1/1;
+    display:grid; place-items:center; cursor:pointer; transition:transform .2s;
+  }
+  .qr-box:hover{transform:scale(1.02)}
+  #qr,#qr>*{width:100%!important; height:100%!important}
+
+  .text{text-align:left; max-width:60ch}
+  .title{
+    margin:0 0 .2em; font-weight:900; letter-spacing:.04em; text-transform:uppercase;
+    font-size:clamp(20px,4.6vmin,40px);
+  }
+  .title .accent{color:var(--accent)}
+  .desc{margin:.3em 0 0; font-weight:700; font-size:clamp(15px,2.8vmin,22px); color:var(--muted)}
+  .msg{margin-top:10px; font-size:14px}
+  .err{color:var(--bad)} .ok{color:var(--ok)}
+  .blink{animation:blink 1s steps(2,start) infinite}
+  @keyframes blink { to { opacity:.3 } }
+</style>
+</head>
+<body>
+
+  <!-- Logo recortada sem bordas -->
+  <div class="brand" aria-label="Identidade visual">
+    <img src="./logo1.jpg" alt="Logo VV Refeições">
+  </div>
+
+  <main class="wrap">
+    <!-- Emissor (exibe QR, muda a cada 2s) -->
+    <section class="content" id="view-qr">
+      <div class="qr-box" id="qrBox" title="Clique para abrir">
+        <div id="qr"></div>
+      </div>
+      <div class="text">
+        <h1 class="title"><span class="accent">Pesquisa de Satisfação</span> — VV Refeições</h1>
+        <p class="desc">
+          Para participar, <strong>escaneie o QR Code</strong> com a câmera do seu celular.
+         
+          A validade do acesso é de <strong>60s após a abertura</strong> no dispositivo que escanear.
+        </p>
+        <div class="msg" id="statusMsg"></div>
+      </div>
+    </section>
+
+    <!-- Verificador (quando acessado com ?go=1&token=...) -->
+    <section class="content" id="view-check" style="display:none">
+      <div class="text" style="grid-column:1 / -1">
+        <h1 class="title">Validando acesso…</h1>
+        <p class="desc" id="checkDesc">Ativando token local (60s a partir de agora).</p>
+        <div class="msg" id="checkMsg"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Biblioteca de QR (fallback automático para <img> se não carregar) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous"></script>
+  <script>
+    /* =========================
+       CONFIG
+       ========================= */
+    const TARGET_URL     = 'https://dashboard.ivelsupport.com.br/dashboard/refeitorio/';
+    const EXP_AFTER_OPEN = 60;     
+    const QR_REGEN_MS    = 2000;   
+    const ONE_TIME_USE   = true;   
+    const TOKEN_LEN      = 64;     
+    const LS_KEY         = 'qr_tokens_v2'; 
+
+    const loadStore = () => {
+      try { return JSON.parse(localStorage.getItem(LS_KEY)) || {tokens:{}} }
+      catch { return {tokens:{}} }
+    };
+    const saveStore = (s) => localStorage.setItem(LS_KEY, JSON.stringify(s));
+    const cleanup   = (s) => {
+      const now = Date.now();
+      for(const [t,m] of Object.entries(s.tokens)){
+        if(!m || m.exp <= now || (ONE_TIME_USE && m.used)) delete s.tokens[t];
+      }
+      saveStore(s);
+    };
+
+    const randomHex = (len=TOKEN_LEN) => {
+      const b = new Uint8Array(Math.ceil(len/2));
+      (crypto?.getRandomValues ? crypto.getRandomValues(b) : b.fill(Math.floor(Math.random()*256)));
+      return Array.from(b, v => v.toString(16).padStart(2,'0')).join('').slice(0,len);
+    };
+
+    function issueTokenForQR(){
+      const s = loadStore(); cleanup(s);
+      const token = randomHex(); 
+      s.tokens[token] = s.tokens[token] || { exp: Date.now() + 3600*1000, used:false, activatedAt:0 };
+      saveStore(s);
+      return token;
+    }
+
+    function activateTokenOnOpen(token){
+      const s = loadStore(); cleanup(s);
+      const now = Date.now();
+      s.tokens[token] = { exp: now + EXP_AFTER_OPEN*1000, used:false, activatedAt: now };
+      saveStore(s);
+      return s.tokens[token];
+    }
+
+    function verifyTokenLocal(token){
+      const s = loadStore(), m = s.tokens[token];
+      if(!m) return {ok:false,err:'not-found'};
+      if(m.exp <= Date.now()) return {ok:false,err:'expired'};
+      if(ONE_TIME_USE && m.used) return {ok:false,err:'reused'};
+      return {ok:true,meta:m,store:s};
+    }
+
+    function markUsed(token){
+      if(!ONE_TIME_USE) return;
+      const s = loadStore();
+      if(s.tokens[token]){ s.tokens[token].used = true; saveStore(s); }
+    }
+
+    const selfBase = () => { const u=new URL(location.href); u.search=''; u.hash=''; return u.toString().replace(/[#?]$/,''); };
+    const makeGoURL = (t)  => { const u=new URL(selfBase()); u.searchParams.set('go','1'); u.searchParams.set('token',t); return u.toString(); };
+    const getParam  = (n)  => new URLSearchParams(location.search).get(n);
+    const addParam  = (url,key,val) => { const u=new URL(url, location.href); u.searchParams.set(key,val); return u.toString(); };
+
+    const viewQR    = document.getElementById('view-qr');
+    const viewCheck = document.getElementById('view-check');
+    const qrBox     = document.getElementById('qrBox');
+    const qrDiv     = document.getElementById('qr');
+    const statusMsg = document.getElementById('statusMsg');
+    const checkMsg  = document.getElementById('checkMsg');
+    const checkDesc = document.getElementById('checkDesc');
+
+    let goUrl=null, regenTimer=null, lastToken=null;
+
+    function renderQR(url){
+      qrDiv.innerHTML='';
+      const size=Math.max(180,Math.min(1024,qrDiv.getBoundingClientRect().width||300));
+      if(typeof QRCode==='function'){
+        new QRCode(qrDiv,{text:url,width:size,height:size,correctLevel:QRCode.CorrectLevel.M});
+      } else {
+        qrDiv.innerHTML=`<img alt="QR" width="${size}" height="${size}" src="https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodeURIComponent(url)}">`;
+      }
+    }
+
+    function refreshQR(){
+      lastToken = issueTokenForQR();
+      goUrl = makeGoURL(lastToken);
+      renderQR(goUrl);
+      statusMsg.className='msg ok';
+      statusMsg.textContent='QR atualizado a cada 2s. A validade (60s) começa ao abrir no dispositivo.';
+      qrBox.onclick = () => location.href = goUrl;
+    }
+
+    (function main(){
+      const go = getParam('go'), tok = getParam('token');
+
+      if(go==='1' && tok){
+        viewQR.style.display='none'; viewCheck.style.display='block';
+        activateTokenOnOpen(tok);
+        const v = verifyTokenLocal(tok);
+        if(v.ok){
+          if(ONE_TIME_USE){ markUsed(tok); }
+          checkDesc.textContent = 'Token ativo por 60s neste dispositivo. Redirecionando…';
+          const finalUrl = addParam(TARGET_URL, 'auth', tok);
+          location.replace(finalUrl);
+        } else {
+          checkMsg.className='msg err';
+          checkMsg.textContent='Token inválido: '+v.err+'. Gere/escaneie novamente.';
+        }
+      } else {
+        refreshQR();
+        regenTimer = setInterval(refreshQR, QR_REGEN_MS);
+        let t; addEventListener('resize', () => { clearTimeout(t); t=setTimeout(()=>renderQR(goUrl), 120); });
+        addEventListener('orientationchange', () => { clearTimeout(t); t=setTimeout(()=>renderQR(goUrl), 120); });
+      }
+    })();
+  </script>
+</body>
+</html>

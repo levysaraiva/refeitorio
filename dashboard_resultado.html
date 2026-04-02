@@ -1,0 +1,1539 @@
+﻿<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard — Resultados por Turno e Refeição</title>
+<style>
+  :root{
+    --bg:#0b1220;
+    --card:#0f172a;
+    --ink:#e2e8f0;
+    --muted:#94a3b8;
+    --border:#1f2a44;
+    --grad1:#16a34a;
+    --grad2:#22c55e;
+    --grad3:#3b82f6;
+    --panel:#0b1220;
+    --critico:#ef4444;
+    --atencao:#f59e0b;
+  }
+
+  *{
+    box-sizing:border-box;
+    margin:0;
+    padding:0;
+  }
+
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font:15px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, Arial;
+    overflow-x:hidden;
+    min-height:100vh;
+  }
+
+  .wrap{
+    max-width:100%;
+    margin:0 auto;
+    padding:12px;
+    position:relative;
+  }
+
+  /* ===== ANIMAÇÕES ===== */
+  .like-emoji-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 9999;
+    overflow: hidden;
+  }
+
+  .like-emoji {
+    position: absolute;
+    font-size: 40px;
+    animation: floatUp 2s ease-out forwards;
+    filter: drop-shadow(0 5px 15px rgba(255, 215, 0, 0.5));
+    z-index: 10000;
+  }
+
+  @keyframes floatUp {
+    0% {
+      opacity: 1;
+      transform: translateY(0) scale(1) rotate(0deg);
+    }
+    25% {
+      transform: translateY(-20px) scale(1.3) rotate(5deg);
+    }
+    50% {
+      opacity: 0.8;
+      transform: translateY(-80px) scale(1.2) rotate(-5deg);
+    }
+    75% {
+      transform: translateY(-140px) scale(1) rotate(3deg);
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-200px) scale(0.8) rotate(-3deg);
+    }
+  }
+
+  .pulse-effect {
+    animation: pulseLike 0.5s ease-in-out;
+  }
+
+  @keyframes pulseLike {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+    100% { transform: scale(1); }
+  }
+
+  .tot-wrap{
+    position:relative;
+    display:inline-block;
+    min-width:2ch;
+    text-align:center;
+  }
+
+  .plusOne{
+    position:absolute;
+    left:50%;
+    transform:translateX(-50%);
+    font-size:14px;
+    font-weight:800;
+    color:#22c55e;
+    animation:rise 1s ease-out forwards;
+    pointer-events:none;
+    text-shadow:0 0 6px rgba(34,197,94,.35);
+  }
+
+  @keyframes rise{
+    0%{opacity:1; transform:translate(-50%,0)}
+    100%{opacity:0; transform:translate(-50%,-18px)}
+  }
+
+  /* ===== CABEÇALHO ===== */
+  header{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:20px;
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:16px;
+    padding:16px 20px;
+  }
+
+  .title{
+    display:flex;
+    gap:8px;
+    align-items:center;
+  }
+
+  h1{
+    margin:0;
+    font-size:20px;
+    font-weight:800;
+    background:linear-gradient(135deg,#fff,#94a3b8);
+    -webkit-background-clip:text;
+    -webkit-text-fill-color:transparent;
+  }
+
+  .sub{
+    color:var(--muted);
+    font-weight:600;
+    font-size:13px;
+    background:var(--bg);
+    padding:4px 10px;
+    border-radius:30px;
+    border:1px solid var(--border);
+  }
+
+  .controls{
+    display:flex;
+    gap:8px;
+    align-items:center;
+    flex-wrap:wrap;
+  }
+
+  .pill{
+    padding:6px 12px;
+    border:1px solid var(--border);
+    border-radius:999px;
+    color:var(--muted);
+    white-space:nowrap;
+    background:var(--bg);
+    font-size:13px;
+    font-weight:600;
+  }
+
+  .date{
+    appearance:none;
+    background:var(--bg);
+    border:1px solid var(--border);
+    color:var(--ink);
+    padding:6px 12px;
+    border-radius:30px;
+    font-size:13px;
+    font-weight:600;
+    cursor:pointer;
+  }
+
+  .btn{
+    appearance:none;
+    border:1px solid var(--border);
+    background:var(--bg);
+    color:var(--ink);
+    padding:6px 14px;
+    border-radius:30px;
+    cursor:pointer;
+    font-weight:600;
+    font-size:13px;
+    transition:all 0.2s;
+  }
+
+  .btn:hover{
+    border-color:var(--grad3);
+    background:var(--card);
+    transform:translateY(-2px);
+  }
+
+  /* ===== GRADE ===== */
+  .grid{
+    display:grid;
+    gap:16px;
+    grid-template-columns:repeat(4,minmax(280px,1fr));
+    margin-bottom:16px;
+  }
+
+  @media(max-width:1400px){
+    .grid{grid-template-columns:repeat(2,1fr);}
+  }
+
+  @media(max-width:800px){
+    .grid{grid-template-columns:1fr;}
+  }
+
+  /* ===== CARDS PRINCIPAIS ===== */
+  .card{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:20px;
+    padding:16px;
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+    transition:all 0.3s;
+    box-shadow:0 8px 20px rgba(0,0,0,0.3);
+    cursor:pointer;
+  }
+
+  .card:hover{
+    transform:translateY(-2px);
+    border-color:var(--grad2);
+    box-shadow:0 12px 30px rgba(34,197,94,0.1);
+  }
+
+  .head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    padding-bottom:8px;
+    border-bottom:2px dashed var(--border);
+  }
+
+  .head h2{
+    margin:0;
+    font-size:18px;
+    font-weight:800;
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+
+  /* ===== KPIs ===== */
+  .kpis{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:8px;
+  }
+
+  .kpi{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:12px 6px;
+    text-align:center;
+    transition:all 0.2s;
+    cursor:pointer;
+  }
+
+  .kpi:hover{
+    border-color:var(--grad2);
+    transform:scale(1.02);
+  }
+
+  .kpi .big{
+    font-size:26px;
+    font-weight:900;
+    color:var(--grad2);
+    line-height:1.2;
+  }
+
+  .kpi .lab{
+    color:var(--muted);
+    font-weight:600;
+    font-size:12px;
+    text-transform:uppercase;
+    letter-spacing:0.5px;
+  }
+
+  /* ===== REFEIÇÕES ===== */
+  .meal{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:16px;
+    padding:14px;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    transition:border-color .15s, box-shadow .15s;
+    cursor:pointer;
+  }
+
+  .meal:hover{
+    border-color:var(--grad3);
+  }
+
+  .meal.active{
+    border-color:#22c55e;
+    box-shadow:0 0 0 2px rgba(34,197,94,.15) inset;
+    background:linear-gradient(145deg, var(--panel), rgba(34,197,94,0.03));
+  }
+
+  .meal-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+  }
+
+  .meal-name{
+    font-weight:800;
+    font-size:15px;
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+
+  .status{
+    padding:2px 10px;
+    border:1px solid #22c55e;
+    border-radius:999px;
+    font-size:11px;
+    font-weight:700;
+    color:#22c55e;
+    background:rgba(34,197,94,0.1);
+    text-transform:uppercase;
+    letter-spacing:0.5px;
+  }
+  .status:empty{display:none;}
+
+  /* ===== BARRAS DE DISTRIBUIÇÃO ===== */
+  .rows{
+    display:grid;
+    gap:8px;
+  }
+
+  .row{
+    display:grid;
+    grid-template-columns:100px 1fr 80px;
+    gap:8px;
+    align-items:center;
+  }
+
+  .muted{
+    color:var(--muted);
+    font-size:12px;
+    font-weight:600;
+  }
+
+  .bar{
+    height:10px;
+    background:var(--bg);
+    border:1px solid var(--border);
+    border-radius:999px;
+    overflow:hidden;
+  }
+
+  .bar>i{
+    display:block;
+    height:100%;
+    background:linear-gradient(90deg,var(--grad1),var(--grad2));
+    border-radius:999px;
+  }
+
+  /* ===== RODAPÉ DO CARD ===== */
+  .foot{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    color:var(--muted);
+    font-size:11px;
+    padding-top:8px;
+    border-top:1px solid var(--border);
+    margin-top:4px;
+  }
+
+  /* ===== TIMELINE MODAL ===== */
+  .modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.8);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100000;
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.2s ease;
+  }
+
+  .modal-overlay.show {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .modal-card {
+    width: 90%;
+    max-width: 500px;
+    max-height: 90vh;
+    overflow-y: auto;
+    background: var(--card);
+    border: 2px solid var(--border);
+    border-radius: 24px;
+    padding: 24px;
+    transform: scale(0.9);
+    transition: transform 0.2s ease;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+  }
+
+  .modal-overlay.show .modal-card {
+    transform: scale(1);
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--border);
+  }
+
+  .modal-header h3 {
+    font-size: 22px;
+    font-weight: 800;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .modal-close {
+    background: var(--bg);
+    border: 2px solid var(--border);
+    color: var(--muted);
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .modal-close:hover {
+    border-color: var(--critico);
+    color: var(--critico);
+    transform: rotate(90deg);
+  }
+
+  .modal-conteudo {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  /* Timeline */
+  .timeline-filtros {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+
+  .timeline-filtro-btn {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .timeline-filtro-btn:hover {
+    border-color: var(--grad2);
+    color: var(--grad2);
+  }
+
+  .timeline-filtro-btn.active {
+    background: var(--grad2);
+    border-color: var(--grad2);
+    color: #000;
+  }
+
+  .timeline-container {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-height: 400px;
+    overflow-y: auto;
+    padding-right: 8px;
+  }
+
+  .timeline-item {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    transition: all 0.2s;
+  }
+
+  .timeline-item:hover {
+    border-color: var(--grad2);
+    transform: translateX(4px);
+  }
+
+  .timeline-data {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  .timeline-data strong {
+    color: var(--ink);
+    font-size: 16px;
+  }
+
+  .timeline-kpis {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .timeline-kpi {
+    text-align: center;
+    padding: 8px 4px;
+    background: var(--panel);
+    border-radius: 12px;
+  }
+
+  .timeline-kpi .valor {
+    font-size: 20px;
+    font-weight: 900;
+    color: var(--grad2);
+    line-height: 1.2;
+  }
+
+  .timeline-kpi .rotulo {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+
+  .timeline-grafico {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .timeline-linha {
+    flex: 1;
+    height: 8px;
+    background: var(--border);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .timeline-preenchimento {
+    height: 100%;
+    background: linear-gradient(90deg, var(--grad1), var(--grad2));
+    border-radius: 999px;
+  }
+
+  .timeline-total {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .timeline-vazio {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .timeline-vazio .emoji {
+    font-size: 48px;
+    margin-bottom: 16px;
+    opacity: 0.5;
+  }
+
+  /* Loading */
+  .timeline-loading {
+    text-align: center;
+    padding: 40px;
+    color: var(--muted);
+  }
+
+  .spinner {
+    width: 40px;
+    height: 40px;
+    border: 3px solid var(--border);
+    border-top-color: var(--grad2);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin: 0 auto 16px;
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  /* KPIs explicativos */
+  .modal-valor-destaque {
+    text-align: center;
+    font-size: 48px;
+    font-weight: 900;
+    color: var(--grad2);
+    margin: 8px 0;
+    line-height: 1.2;
+  }
+
+  .modal-valor-destaque.nps-critico {
+    color: var(--critico);
+  }
+
+  .modal-valor-destaque.nps-atencao {
+    color: var(--atencao);
+  }
+
+  .modal-valor-destaque.nps-bom {
+    color: var(--grad2);
+  }
+
+  .modal-valor-destaque.nps-excelente {
+    color: var(--grad3);
+  }
+
+  .modal-descricao {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+  }
+
+  .modal-descricao p {
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.6;
+    margin-bottom: 12px;
+  }
+
+  .modal-exemplo {
+    padding: 12px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 12px;
+    font-size: 14px;
+    color: var(--ink);
+    border-left: 4px solid var(--grad2);
+  }
+
+  .modal-status {
+    text-align: center;
+    padding: 16px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+  }
+
+  .modal-status .status-texto {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .modal-status .status-texto.nps-critico {
+    color: var(--critico);
+  }
+
+  .modal-status .status-texto.nps-atencao {
+    color: var(--atencao);
+  }
+
+  .modal-status .status-texto.nps-bom {
+    color: var(--grad2);
+  }
+
+  .modal-status .status-texto.nps-excelente {
+    color: var(--grad3);
+  }
+
+  .modal-status .status-descricao {
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  /* ===== RODAPÉ ===== */
+  .obs {
+    margin-top: 16px;
+    padding: 12px 16px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    font-size: 13px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- CONTAINER PARA EMOJIS FLUTUANTES -->
+  <div id="likeEmojiContainer" class="like-emoji-container"></div>
+
+  <!-- MODAL PRINCIPAL (TIMELINE) -->
+  <div id="modalOverlay" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modalTitulo">📊 Timeline de Qualidade</h3>
+        <button class="modal-close" id="modalClose">✕</button>
+      </div>
+      <div class="modal-conteudo" id="modalConteudo"></div>
+    </div>
+  </div>
+
+  <!-- MODAL DE EXPLICAÇÃO (KPIs) -->
+  <div id="explicacaoModalOverlay" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="explicacaoModalTitulo">📊 Média</h3>
+        <button class="modal-close" id="explicacaoModalClose">✕</button>
+      </div>
+      <div class="modal-conteudo" id="explicacaoModalConteudo"></div>
+    </div>
+  </div>
+
+  <header>
+    <div class="title">
+      <h1>Resultados — Refeitório</h1>
+      <span class="sub">Por turno e refeição</span>
+    </div>
+    <div class="controls">
+      <input id="dataSel" class="date" type="date">
+      <span class="pill" id="totalDia">0 votos</span>
+      <button id="btnFull" class="btn" title="Tela cheia">⛶ Tela cheia</button>
+      <span class="pill" id="fonteLabel">📡 Banco (API)</span>
+    </div>
+  </header>
+
+  <main class="grid">
+    <!-- Comercial -->
+    <section class="card" data-turno="comercial">
+      <div class="head">
+        <h2>👥 Comercial</h2>
+        <span class="pill"><span class="tot-wrap"><b id="tot-comercial">0</b></span></span>
+      </div>
+      <div class="kpis">
+        <div class="kpi" data-kpi="media" data-turno="comercial"><div class="big" id="avg-comercial">–</div><div class="lab">Média</div></div>
+        <div class="kpi" data-kpi="positivas" data-turno="comercial"><div class="big" id="pos-comercial">0%</div><div class="lab">Positivas</div></div>
+        <div class="kpi" data-kpi="nps" data-turno="comercial"><div class="big" id="nps-comercial">–</div><div class="lab">NPS</div></div>
+      </div>
+
+      <div class="meal" data-meal="desjejum" data-turno="comercial" data-refeicao="desjejum">
+        <div class="meal-head">
+          <span class="meal-name">🥐 Desjejum</span>
+          <span class="status" id="st-comercial-desjejum"></span>
+          <span class="pill"><span class="tot-wrap"><b id="tot-comercial-desjejum">0</b></span></span>
+        </div>
+        <div class="rows" id="rows-comercial-desjejum"></div>
+      </div>
+
+      <div class="meal" data-meal="almoco" data-turno="comercial" data-refeicao="almoco">
+        <div class="meal-head">
+          <span class="meal-name">🍛 Almoço</span>
+          <span class="status" id="st-comercial-almoco"></span>
+          <span class="pill"><span class="tot-wrap"><b id="tot-comercial-almoco">0</b></span></span>
+        </div>
+        <div class="rows" id="rows-comercial-almoco"></div>
+      </div>
+
+      <div class="meal" data-meal="lanche1" data-turno="comercial" data-refeicao="lanche1">
+        <div class="meal-head">
+          <span class="meal-name">☕ Lanche I</span>
+          <span class="status" id="st-comercial-lanche1"></span>
+          <span class="pill"><span class="tot-wrap"><b id="tot-comercial-lanche1">0</b></span></span>
+        </div>
+        <div class="rows" id="rows-comercial-lanche1"></div>
+      </div>
+
+      <div class="foot"><span>🔄 Atualização automática</span><span id="time-comercial">—</span></div>
+    </section>
+
+    <!-- 1º Turno -->
+    <section class="card" data-turno="t1">
+      <div class="head">
+        <h2>1️⃣ 1º Turno</h2>
+        <span class="pill"><span class="tot-wrap"><b id="tot-t1">0</b></span></span>
+      </div>
+      <div class="kpis">
+        <div class="kpi" data-kpi="media" data-turno="t1"><div class="big" id="avg-t1">–</div><div class="lab">Média</div></div>
+        <div class="kpi" data-kpi="positivas" data-turno="t1"><div class="big" id="pos-t1">0%</div><div class="lab">Positivas</div></div>
+        <div class="kpi" data-kpi="nps" data-turno="t1"><div class="big" id="nps-t1">–</div><div class="lab">NPS</div></div>
+      </div>
+
+      <div class="meal" data-meal="desjejum" data-turno="t1" data-refeicao="desjejum">
+        <div class="meal-head">
+          <span class="meal-name">🥐 Desjejum</span>
+          <span class="status" id="st-t1-desjejum"></span>
+          <span class="pill"><span class="tot-wrap"><b id="tot-t1-desjejum">0</b></span></span>
+        </div>
+        <div class="rows" id="rows-t1-desjejum"></div>
+      </div>
+
+      <div class="meal" data-meal="almoco" data-turno="t1" data-refeicao="almoco">
+        <div class="meal-head">
+          <span class="meal-name">🍛 Almoço</span>
+          <span class="status" id="st-t1-almoco"></span>
+          <span class="pill"><span class="tot-wrap"><b id="tot-t1-almoco">0</b></span></span>
+        </div>
+        <div class="rows" id="rows-t1-almoco"></div>
+      </div>
+
+      <div class="meal" data-meal="lanche1" data-turno="t1" data-refeicao="lanche1">
+        <div class="meal-head">
+          <span class="meal-name">☕ Lanche I</span>
+          <span class="status" id="st-t1-lanche1"></span>
+          <span class="pill"><span class="tot-wrap"><b id="tot-t1-lanche1">0</b></span></span>
+        </div>
+        <div class="rows" id="rows-t1-lanche1"></div>
+      </div>
+
+      <div class="foot"><span>🔄 Atualização automática</span><span id="time-t1">—</span></div>
+    </section>
+
+    <!-- 2º Turno -->
+    <section class="card" data-turno="t2">
+      <div class="head">
+        <h2>2️⃣ 2º Turno</h2>
+        <span class="pill"><span class="tot-wrap"><b id="tot-t2">0</b></span></span>
+      </div>
+      <div class="kpis">
+        <div class="kpi" data-kpi="media" data-turno="t2"><div class="big" id="avg-t2">–</div><div class="lab">Média</div></div>
+        <div class="kpi" data-kpi="positivas" data-turno="t2"><div class="big" id="pos-t2">0%</div><div class="lab">Positivas</div></div>
+        <div class="kpi" data-kpi="nps" data-turno="t2"><div class="big" id="nps-t2">–</div><div class="lab">NPS</div></div>
+      </div>
+
+      <div class="meal" data-meal="lanche1" data-turno="t2" data-refeicao="lanche1">
+        <div class="meal-head">
+          <span class="meal-name">☕ Lanche I</span>
+          <span class="status" id="st-t2-lanche1"></span>
+          <span class="pill"><span class="tot-wrap"><b id="tot-t2-lanche1">0</b></span></span>
+        </div>
+        <div class="rows" id="rows-t2-lanche1"></div>
+      </div>
+
+      <div class="meal" data-meal="jantar" data-turno="t2" data-refeicao="jantar">
+        <div class="meal-head">
+          <span class="meal-name">🍽️ Jantar</span>
+          <span class="status" id="st-t2-jantar"></span>
+          <span class="pill"><span class="tot-wrap"><b id="tot-t2-jantar">0</b></span></span>
+        </div>
+        <div class="rows" id="rows-t2-jantar"></div>
+      </div>
+
+      <div class="meal" data-meal="lanche2" data-turno="t2" data-refeicao="lanche2">
+        <div class="meal-head">
+          <span class="meal-name">🌙 Lanche II</span>
+          <span class="status" id="st-t2-lanche2"></span>
+          <span class="pill"><span class="tot-wrap"><b id="tot-t2-lanche2">0</b></span></span>
+        </div>
+        <div class="rows" id="rows-t2-lanche2"></div>
+      </div>
+
+      <div class="foot"><span>🔄 Atualização automática</span><span id="time-t2">—</span></div>
+    </section>
+
+    <!-- 3º Turno -->
+    <section class="card" data-turno="t3">
+      <div class="head">
+        <h2>3️⃣ 3º Turno</h2>
+        <span class="pill"><span class="tot-wrap"><b id="tot-t3">0</b></span></span>
+      </div>
+      <div class="kpis">
+        <div class="kpi" data-kpi="media" data-turno="t3"><div class="big" id="avg-t3">–</div><div class="lab">Média</div></div>
+        <div class="kpi" data-kpi="positivas" data-turno="t3"><div class="big" id="pos-t3">0%</div><div class="lab">Positivas</div></div>
+        <div class="kpi" data-kpi="nps" data-turno="t3"><div class="big" id="nps-t3">–</div><div class="lab">NPS</div></div>
+      </div>
+
+      <div class="meal" data-meal="desjejum" data-turno="t3" data-refeicao="desjejum">
+        <div class="meal-head">
+          <span class="meal-name">🥐 Desjejum</span>
+          <span class="status" id="st-t3-desjejum"></span>
+          <span class="pill"><span class="tot-wrap"><b id="tot-t3-desjejum">0</b></span></span>
+        </div>
+        <div class="rows" id="rows-t3-desjejum"></div>
+      </div>
+
+      <div class="meal" data-meal="lanche2" data-turno="t3" data-refeicao="lanche2">
+        <div class="meal-head">
+          <span class="meal-name">🌙 Lanche II</span>
+          <span class="status" id="st-t3-lanche2"></span>
+          <span class="pill"><span class="tot-wrap"><b id="tot-t3-lanche2">0</b></span></span>
+        </div>
+        <div class="rows" id="rows-t3-lanche2"></div>
+      </div>
+
+      <div class="meal" data-meal="ceia" data-turno="t3" data-refeicao="ceia">
+        <div class="meal-head">
+          <span class="meal-name">🍜 Ceia</span>
+          <span class="status" id="st-t3-ceia"></span>
+          <span class="pill"><span class="tot-wrap"><b id="tot-t3-ceia">0</b></span></span>
+        </div>
+        <div class="rows" id="rows-t3-ceia"></div>
+      </div>
+
+      <div class="foot"><span>🔄 Atualização automática</span><span id="time-t3">—</span></div>
+    </section>
+  </main>
+
+  <div class="obs">
+    <b>📌 Observação:</b> Dados do banco via API. <b>Em andamento</b> = refeição ativa no horário atual. Clique nos cards principais para ver timeline histórica.
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   Dashboard Melhorado
+   - KPIs por turno e refeição
+   - Efeito +1 e emojis flutuantes
+   - Modal explicativo para cada KPI
+   - Timeline de qualidade por refeição
+   - Destaque "Em andamento" baseado no horário
+========================================================= */
+const API_GET = './get.php';
+const API_HISTORICO = './get_historico.php'; // Endpoint para dados históricos
+
+const TURNOS = ['comercial','t1','t2','t3'];
+const MEALS_BY_TURNO = {
+  comercial: ['desjejum','almoco','lanche1'],
+  t1:        ['desjejum','almoco','lanche1'],
+  t2:        ['lanche1','jantar','lanche2'],
+  t3:        ['desjejum','lanche2','ceia'],
+};
+
+const LABEL_FACE = {
+  "5": "🤩 Ótimo",
+  "4": "🙂 Bom",
+  "3": "😐 Regular",
+  "2": "🙁 Ruim",
+  "1": "😖 Péssimo"
+};
+
+const EMOJI_POR_NOTA = {
+  "5": "🤩",
+  "4": "🙂",
+  "3": "😐",
+  "2": "🙁",
+  "1": "😖"
+};
+
+const NOME_REFEICOES = {
+  desjejum: "🥐 Desjejum",
+  almoco: "🍛 Almoço",
+  lanche1: "☕ Lanche I",
+  jantar: "🍽️ Jantar",
+  lanche2: "🌙 Lanche II",
+  ceia: "🍜 Ceia"
+};
+
+const NPS_SIGNIFICADO = (nps) => {
+  if (nps === '–' || nps === null) return { 
+    texto: 'Sem votos', 
+    classe: '',
+    descricao: 'Nenhum voto registrado ainda'
+  };
+  const npsNum = parseInt(nps);
+  if (npsNum < 0) return { 
+    texto: '🚨 TEMOS UM PROBLEMA!', 
+    classe: 'nps-critico',
+    descricao: 'A maioria está insatisfeita. Hora de agir!'
+  };
+  if (npsNum >= 0 && npsNum < 50) return { 
+    texto: '⚠️ PODE MELHORAR', 
+    classe: 'nps-atencao',
+    descricao: 'Metade gosta, metade não. Precisa melhorar.'
+  };
+  if (npsNum >= 50 && npsNum < 75) return { 
+    texto: '👍 TÁ BOM!', 
+    classe: 'nps-bom',
+    descricao: 'A maioria está satisfeita. Mantenha a qualidade!'
+  };
+  if (npsNum >= 75) return { 
+    texto: '🎉 ARRASOU!', 
+    classe: 'nps-excelente',
+    descricao: 'Quase todo mundo ama. Você é referência!'
+  };
+};
+
+const SCHEDULE = {
+  comercial: [
+    { id:'desjejum', nome:'Desjejum', inicio:'06:20', fim:'07:00' },
+    { id:'almoco',   nome:'Almoço',   inicio:'10:00', fim:'13:30' },
+    { id:'lanche1',  nome:'Lanche I', inicio:'16:48', fim:'17:15' },
+  ],
+  t1: [
+    { id:'desjejum', nome:'Desjejum', inicio:'06:20', fim:'07:00' },
+    { id:'almoco',   nome:'Almoço',   inicio:'10:00', fim:'13:30' },
+    { id:'lanche1',  nome:'Lanche I', inicio:'15:00', fim:'15:15' },
+  ],
+  t2: [
+    { id:'lanche1',  nome:'Lanche I', inicio:'14:20', fim:'15:00' },
+    { id:'jantar',   nome:'Jantar',   inicio:'18:00', fim:'21:30' },
+    { id:'lanche2',  nome:'Lanche II',inicio:'23:00', fim:'23:15' },
+  ],
+  t3: [
+    { id:'desjejum', nome:'Desjejum', inicio:'07:00', fim:'07:15' },
+    { id:'lanche2',  nome:'Lanche II',inicio:'22:20', fim:'23:00' },
+    { id:'ceia',     nome:'Ceia',     inicio:'01:00', fim:'04:00' },
+  ],
+};
+
+const byId = id => document.getElementById(id);
+
+function hojeISO(){
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function zeroMap(){ return {"1":0,"2":0,"3":0,"4":0,"5":0}; }
+function sumMaps(a,b){ const r=zeroMap(); ["1","2","3","4","5"].forEach(k=>r[k]=(a[k]||0)+(b[k]||0)); return r; }
+
+let DAY = null;
+let previousData = null;
+let historicoData = null;
+
+async function loadDay(dateISO){
+  const url = `${API_GET}?date=${encodeURIComponent(dateISO)}`;
+  const r = await fetch(url);
+  const data = await r.json();
+  if(!data.ok || data.scope!=='day') throw new Error('Falha ao carregar get.php');
+  DAY = data;
+  return DAY;
+}
+
+async function loadHistorico(turno, refeicaoId, dias = 7) {
+  try {
+    const url = `${API_HISTORICO}?turno=${encodeURIComponent(turno)}&refeicao=${encodeURIComponent(refeicaoId)}&dias=${dias}`;
+    const r = await fetch(url);
+    const data = await r.json();
+    return data;
+  } catch (e) {
+    console.warn('Erro ao carregar histórico:', e);
+    return null;
+  }
+}
+
+function mapaTurno(turno){
+  if(!DAY) return zeroMap();
+  if (DAY.votos_turno && DAY.votos_turno[turno]) {
+    return Object.assign(zeroMap(), DAY.votos_turno[turno]);
+  }
+  const meals = (DAY.votos_refeicoes && DAY.votos_refeicoes[turno]) || {};
+  return Object.values(meals).reduce((acc, m)=>sumMaps(acc, Object.assign(zeroMap(), m)), zeroMap());
+}
+
+function mapaMeal(turno, mealId){
+  if(!DAY) return zeroMap();
+  const m = DAY.votos_refeicoes?.[turno]?.[mealId];
+  return Object.assign(zeroMap(), m || {});
+}
+
+function kpis(m){
+  const tot = Object.values(m).reduce((a,b)=>a+b,0);
+  const media = tot ? ((1*m["1"]+2*m["2"]+3*m["3"]+4*m["4"]+5*m["5"])/tot) : 0;
+  const pos = tot ? Math.round(((m["4"]+m["5"]) / tot) * 100) : 0;
+  const nps = tot ? Math.round(((m["5"]-(m["1"]+m["2"]+m["3"])) / tot) * 100) : null;
+  return {total:tot, media: tot? media.toFixed(2):'–', positivas:pos, nps: (nps??'–')};
+}
+
+function renderBars(host, m){
+  const tot = Object.values(m).reduce((a,b)=>a+b,0);
+  host.innerHTML = '';
+  ["5","4","3","2","1"].forEach(k=>{
+    const v = m[k]||0, pct = tot? Math.round((v/tot)*100) : 0;
+    const row = document.createElement('div'); row.className='row';
+    row.innerHTML = `
+      <div class="muted">${LABEL_FACE[k]}</div>
+      <div class="bar"><i style="width:${pct}%"></i></div>
+      <div class="muted" style="text-align:right">${pct}% (${v})</div>
+    `;
+    host.appendChild(row);
+  });
+}
+
+function plusOne(el){
+  const wrap = el.closest('.tot-wrap') || el.parentElement; if(!wrap) return;
+  const s = document.createElement('span'); s.className='plusOne'; s.textContent='+1';
+  wrap.appendChild(s); setTimeout(()=>s.remove(),1000);
+}
+
+// ===== EMOJIS FLUTUANTES =====
+function createFloatingEmoji(emoji) {
+  const container = byId('likeEmojiContainer');
+  const emojiEl = document.createElement('div');
+  emojiEl.className = 'like-emoji';
+  emojiEl.textContent = emoji;
+
+  const left = Math.random() * 80 + 10;
+  const delay = Math.random() * 0.3;
+
+  emojiEl.style.left = left + '%';
+  emojiEl.style.bottom = '10px';
+  emojiEl.style.animationDelay = delay + 's';
+  emojiEl.style.fontSize = (Math.random() * 30 + 40) + 'px';
+
+  container.appendChild(emojiEl);
+  setTimeout(() => emojiEl.remove(), 2500);
+}
+
+function createEmojiBurst(emojis, count = 8) {
+  for (let i = 0; i < count; i++) {
+    setTimeout(() => {
+      const emoji = emojis[Math.floor(Math.random() * emojis.length)];
+      createFloatingEmoji(emoji);
+    }, i * 80);
+  }
+}
+
+function pulseElement(element) {
+  if (element) {
+    element.classList.add('pulse-effect');
+    setTimeout(() => element.classList.remove('pulse-effect'), 500);
+  }
+}
+
+function checkForNewVotes(oldData, newData) {
+  if (!oldData || !newData) return [];
+
+  const oldVotos = oldData.votos_refeicoes || {};
+  const newVotos = newData.votos_refeicoes || {};
+  let novosVotos = [];
+
+  TURNOS.forEach(turno => {
+    (MEALS_BY_TURNO[turno] || []).forEach(refId => {
+      const oldRef = oldVotos[turno]?.[refId] || {};
+      const newRef = newVotos[turno]?.[refId] || {};
+
+      ["1","2","3","4","5"].forEach(nota => {
+        const oldVal = oldRef[nota] || 0;
+        const newVal = newRef[nota] || 0;
+        if (newVal > oldVal) {
+          for(let i=0; i<newVal-oldVal; i++) {
+            novosVotos.push(EMOJI_POR_NOTA[nota]);
+          }
+        }
+      });
+    });
+  });
+
+  return novosVotos;
+}
+
+// ===== MODAL DE EXPLICAÇÃO (KPIs) =====
+let explicacaoModalAtivo = false;
+
+function abrirExplicacaoMedia(media) {
+  byId('explicacaoModalTitulo').innerHTML = '📊 Média';
+  byId('explicacaoModalConteudo').innerHTML = `
+    <div class="modal-valor-destaque">${media}</div>
+    <div class="modal-descricao">
+      <p>A média é a soma de todas as notas dividida pelo número total de votos.</p>
+      <div class="modal-exemplo">
+        <strong>Exemplo:</strong><br>
+        Notas: 5, 4, 3, 2, 1<br>
+        Média = (5+4+3+2+1) ÷ 5 = 3.0
+      </div>
+    </div>
+  `;
+  byId('explicacaoModalOverlay').classList.add('show');
+  explicacaoModalAtivo = true;
+}
+
+function abrirExplicacaoPositivas(positivas) {
+  byId('explicacaoModalTitulo').innerHTML = '👍 Positivas';
+  byId('explicacaoModalConteudo').innerHTML = `
+    <div class="modal-valor-destaque">${positivas}</div>
+    <div class="modal-descricao">
+      <p>Positivas é a porcentagem de votos bons (nota 4) e ótimos (nota 5).</p>
+      <div class="modal-exemplo">
+        <strong>Exemplo:</strong><br>
+        80 votos 4 ou 5 em 100 votos totais<br>
+        Positivas = 80%
+      </div>
+    </div>
+  `;
+  byId('explicacaoModalOverlay').classList.add('show');
+  explicacaoModalAtivo = true;
+}
+
+function abrirExplicacaoNPS(nps) {
+  const sig = NPS_SIGNIFICADO(nps);
+  byId('explicacaoModalTitulo').innerHTML = '📈 NPS';
+  byId('explicacaoModalConteudo').innerHTML = `
+    <div class="modal-valor-destaque ${sig.classe}">${nps}</div>
+    <div class="modal-status">
+      <div class="status-texto ${sig.classe}">${sig.texto}</div>
+      <div class="status-descricao">${sig.descricao}</div>
+    </div>
+    <div class="modal-descricao">
+      <p>NPS é a diferença entre promotores (nota 5) e detratores (notas 1,2,3).</p>
+      <div class="modal-exemplo">
+        <strong>Exemplo:</strong><br>
+        50% ótimos - 30% ruins = NPS 20
+      </div>
+    </div>
+  `;
+  byId('explicacaoModalOverlay').classList.add('show');
+  explicacaoModalAtivo = true;
+}
+
+function fecharExplicacaoModal() {
+  byId('explicacaoModalOverlay').classList.remove('show');
+  explicacaoModalAtivo = false;
+}
+
+// ===== MODAL DE TIMELINE =====
+let modalAtivo = false;
+let timelineFiltro = 7; // dias padrão
+
+function renderTimeline(historico, turno, refeicaoId) {
+  if (!historico || !historico.dados || historico.dados.length === 0) {
+    return `
+      <div class="timeline-vazio">
+        <div class="emoji">📊</div>
+        <h3>Sem dados históricos</h3>
+        <p>Não há registros para esta refeição no período selecionado.</p>
+      </div>
+    `;
+  }
+
+  let html = '<div class="timeline-container">';
+  
+  historico.dados.forEach(item => {
+    const data = new Date(item.data);
+    const dataStr = data.toLocaleDateString('pt-BR');
+    const media = item.media ? item.media.toFixed(2) : '–';
+    const positivas = item.positivas || 0;
+    const nps = item.nps !== null ? item.nps : '–';
+    const total = item.total || 0;
+    
+    // Calcular percentual para barra de qualidade (baseado na média de 0-5 para 0-100%)
+    const percentualQualidade = item.media ? Math.min(100, (item.media / 5) * 100) : 0;
+    
+    html += `
+      <div class="timeline-item">
+        <div class="timeline-data">
+          <span><strong>${dataStr}</strong></span>
+          <span class="muted">${total} votos</span>
+        </div>
+        
+        <div class="timeline-kpis">
+          <div class="timeline-kpi">
+            <div class="valor">${media}</div>
+            <div class="rotulo">Média</div>
+          </div>
+          <div class="timeline-kpi">
+            <div class="valor">${positivas}%</div>
+            <div class="rotulo">Positivas</div>
+          </div>
+          <div class="timeline-kpi">
+            <div class="valor ${nps < 0 ? 'nps-critico' : (nps < 50 ? 'nps-atencao' : (nps < 75 ? 'nps-bom' : 'nps-excelente'))}">${nps}</div>
+            <div class="rotulo">NPS</div>
+          </div>
+        </div>
+        
+        <div class="timeline-grafico">
+          <span class="muted">Qualidade</span>
+          <div class="timeline-linha">
+            <div class="timeline-preenchimento" style="width: ${percentualQualidade}%"></div>
+          </div>
+          <span class="timeline-total">${percentualQualidade.toFixed(0)}%</span>
+        </div>
+      </div>
+    `;
+  });
+  
+  html += '</div>';
+  return html;
+}
+
+async function abrirTimeline(turno, refeicaoId) {
+  const refeicaoNome = NOME_REFEICOES[refeicaoId] || refeicaoId;
+  byId('modalTitulo').innerHTML = `📊 Timeline - ${refeicaoNome} (${turno})`;
+  
+  // Mostrar loading
+  byId('modalConteudo').innerHTML = `
+    <div class="timeline-loading">
+      <div class="spinner"></div>
+      <p>Carregando histórico...</p>
+    </div>
+  `;
+  byId('modalOverlay').classList.add('show');
+  modalAtivo = true;
+  
+  // Carregar dados
+  const historico = await loadHistorico(turno, refeicaoId, timelineFiltro);
+  
+  // Renderizar com filtros
+  const filtrosHTML = `
+    <div class="timeline-filtros">
+      <button class="timeline-filtro-btn ${timelineFiltro === 7 ? 'active' : ''}" data-dias="7">7 dias</button>
+      <button class="timeline-filtro-btn ${timelineFiltro === 15 ? 'active' : ''}" data-dias="15">15 dias</button>
+      <button class="timeline-filtro-btn ${timelineFiltro === 30 ? 'active' : ''}" data-dias="30">30 dias</button>
+      <button class="timeline-filtro-btn ${timelineFiltro === 90 ? 'active' : ''}" data-dias="90">90 dias</button>
+    </div>
+  `;
+  
+  byId('modalConteudo').innerHTML = filtrosHTML + renderTimeline(historico, turno, refeicaoId);
+  
+  // Adicionar eventos aos filtros
+  document.querySelectorAll('.timeline-filtro-btn').forEach(btn => {
+    btn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const dias = parseInt(btn.dataset.dias);
+      timelineFiltro = dias;
+      
+      // Atualizar active states
+      document.querySelectorAll('.timeline-filtro-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      
+      // Recarregar com novo período
+      byId('modalConteudo').innerHTML = `
+        <div class="timeline-loading">
+          <div class="spinner"></div>
+          <p>Carregando histórico...</p>
+        </div>
+      `;
+      
+      const novoHistorico = await loadHistorico(turno, refeicaoId, dias);
+      byId('modalConteudo').innerHTML = filtrosHTML + renderTimeline(novoHistorico, turno, refeicaoId);
+    });
+  });
+}
+
+function fecharModal() {
+  byId('modalOverlay').classList.remove('show');
+  modalAtivo = false;
+}
+
+// ===== HORÁRIOS =====
+const hmToMin = hm => { const [h,m]=hm.split(':').map(Number); return h*60+m; };
+function inRangeNow(startHM, endHM){
+  const now = new Date(); const nowMin = now.getHours()*60 + now.getMinutes();
+  const a = hmToMin(startHM), b = hmToMin(endHM);
+  return (a<=b) ? (nowMin>=a && nowMin<=b) : (nowMin>=a || nowMin<=b);
+}
+
+function signalRunningOnly(){
+  TURNOS.forEach(t=>{
+    (SCHEDULE[t]||[]).forEach(meal=>{
+      const statusEl = byId(`st-${t}-${meal.id}`);
+      const box = document.querySelector(`section[data-turno="${t}"] .meal[data-meal="${meal.id}"]`);
+      const on = inRangeNow(meal.inicio, meal.fim);
+      if (statusEl) statusEl.textContent = on ? 'Em andamento' : '';
+      if (box) box.classList.toggle('active', !!on);
+    });
+  });
+}
+
+function setTimeStamp(turno){
+  const now = new Date();
+  byId(`time-${turno}`).textContent = now.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+
+function updateTurno(turno){
+  const m = mapaTurno(turno);
+  const k = kpis(m);
+
+  const totEl = byId(`tot-${turno}`), old = parseInt(totEl.textContent)||0;
+  totEl.textContent = k.total; if(k.total>old) plusOne(totEl);
+
+  byId(`avg-${turno}`).textContent = k.media;
+  byId(`pos-${turno}`).textContent = k.positivas + '%';
+  byId(`nps-${turno}`).textContent = k.nps;
+
+  (MEALS_BY_TURNO[turno]||[]).forEach(r=>{
+    const mm = mapaMeal(turno, r);
+    const kk = kpis(mm);
+    const totR = byId(`tot-${turno}-${r}`), oldR = parseInt(totR.textContent)||0;
+    totR.textContent = kk.total; if(kk.total>oldR) plusOne(totR);
+    renderBars(byId(`rows-${turno}-${r}`), mm);
+  });
+
+  setTimeStamp(turno);
+}
+
+async function refreshAll(){
+  const date = byId('dataSel').value || hojeISO();
+  try{
+    await loadDay(date);
+
+    if (previousData) {
+      const novos = checkForNewVotes(previousData, DAY);
+      if (novos.length > 0) {
+        createEmojiBurst(novos, Math.min(novos.length, 15));
+        pulseElement(byId('totalDia'));
+      }
+    }
+
+    TURNOS.forEach(updateTurno);
+    byId('totalDia').textContent = `${DAY.total || 0} votos`;
+    signalRunningOnly();
+
+    previousData = JSON.parse(JSON.stringify(DAY));
+  }catch(e){
+    console.warn('Erro ao carregar dados:', e);
+  }
+}
+
+// ===== INIT =====
+(function(){
+  const inp = byId('dataSel'); inp.value = hojeISO();
+  refreshAll();
+
+  inp.addEventListener('change', refreshAll);
+
+  byId('btnFull').addEventListener('click', ()=>{
+    const el=document.documentElement;
+    if(!document.fullscreenElement) el.requestFullscreen().catch(()=>{});
+    else document.exitFullscreen();
+  });
+
+  // Eventos dos KPIs (abrir modais de explicação)
+  document.querySelectorAll('.kpi[data-kpi="media"]').forEach(kpi => {
+    kpi.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const turno = kpi.dataset.turno;
+      const valor = byId(`avg-${turno}`).textContent;
+      abrirExplicacaoMedia(valor);
+    });
+  });
+
+  document.querySelectorAll('.kpi[data-kpi="positivas"]').forEach(kpi => {
+    kpi.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const turno = kpi.dataset.turno;
+      const valor = byId(`pos-${turno}`).textContent;
+      abrirExplicacaoPositivas(valor);
+    });
+  });
+
+  document.querySelectorAll('.kpi[data-kpi="nps"]').forEach(kpi => {
+    kpi.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const turno = kpi.dataset.turno;
+      const valor = byId(`nps-${turno}`).textContent;
+      abrirExplicacaoNPS(valor);
+    });
+  });
+
+  // Eventos dos cards principais (abrir timeline)
+  document.querySelectorAll('.card').forEach(card => {
+    card.addEventListener('click', (e) => {
+      // Se clicou em um KPI, não abrir timeline (já tratado acima)
+      if (e.target.closest('.kpi')) return;
+      // Se clicou em uma refeição, não abrir timeline (será tratado separadamente)
+      if (e.target.closest('.meal')) return;
+      
+      const turno = card.dataset.turno;
+      if (turno) {
+        // Para o card principal, mostrar timeline consolidada do turno
+        // Por simplicidade, vamos mostrar a primeira refeição do turno
+        const primeiraRefeicao = MEALS_BY_TURNO[turno][0];
+        abrirTimeline(turno, primeiraRefeicao);
+      }
+    });
+  });
+
+  // Eventos das refeições (abrir timeline específica)
+  document.querySelectorAll('.meal').forEach(meal => {
+    meal.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const turno = meal.dataset.turno;
+      const refeicao = meal.dataset.refeicao;
+      if (turno && refeicao) {
+        abrirTimeline(turno, refeicao);
+      }
+    });
+  });
+
+  // Fechar modal de timeline
+  byId('modalClose').addEventListener('click', fecharModal);
+  byId('modalOverlay').addEventListener('click', (e) => {
+    if (e.target === byId('modalOverlay')) fecharModal();
+  });
+
+  // Fechar modal de explicação
+  byId('explicacaoModalClose').addEventListener('click', fecharExplicacaoModal);
+  byId('explicacaoModalOverlay').addEventListener('click', (e) => {
+    if (e.target === byId('explicacaoModalOverlay')) fecharExplicacaoModal();
+  });
+
+  // Fechar com tecla ESC
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (modalAtivo) fecharModal();
+      if (explicacaoModalAtivo) fecharExplicacaoModal();
+    }
+  });
+
+  setInterval(refreshAll, 5000);
+  setInterval(signalRunningOnly, 20000);
+})();
+</script>
+</body>
+</html>

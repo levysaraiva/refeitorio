@@ -1,0 +1,776 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1, maximum-scale=1, user-scalable=yes">
+<title>⚡ Votação Rápida - Refeitório</title>
+<style>
+  *{
+    box-sizing:border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  }
+
+  html, body {
+    background: #0b1220;
+    color: #e2e8f0;
+    font-size: 18px;
+    line-height: 1.4;
+    min-height: 100vh;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .container {
+    width: 100%;
+    height: 100%;
+    min-height: 100vh;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    background: #0b1220;
+  }
+
+  .header {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  h1 {
+    font-size: 24px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: white;
+  }
+
+  h1 span {
+    font-size: 32px;
+  }
+
+  .badge {
+    background: #1a253f;
+    border: 2px solid #3e4c70;
+    border-radius: 40px;
+    padding: 8px 16px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #94a3b8;
+  }
+
+  .date-card {
+    background: #1a253f;
+    border-radius: 24px;
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border: 2px solid #2d3a5a;
+  }
+
+  .date-icon {
+    background: rgba(59,130,246,0.15);
+    color: #3b82f6;
+    padding: 10px 16px;
+    border-radius: 30px;
+    font-weight: 700;
+    font-size: 18px;
+  }
+
+  .date-text {
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  .main-card {
+    background: #0f172a;
+    border: 2px solid #2d3a5a;
+    border-radius: 30px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    width: 100%;
+  }
+
+  .scroll-content {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    padding-right: 4px;
+    max-height: calc(100vh - 180px);
+  }
+
+  .etapas-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    background: #0b1220;
+    border-radius: 60px;
+    padding: 8px;
+    border: 2px solid #2d3a5a;
+  }
+
+  .etapa-item {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 4px;
+    border-radius: 50px;
+    font-weight: 800;
+    font-size: 18px;
+    color: #94a3b8;
+    white-space: nowrap;
+  }
+
+  .etapa-item.active-step {
+    background: rgba(59,130,246,0.2);
+    color: #3b82f6;
+    border: 2px solid #3b82f6;
+  }
+
+  .etapa-num {
+    background: #1a253f;
+    border-radius: 50%;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: 800;
+  }
+
+  .active-step .etapa-num {
+    background: #3b82f6;
+    color: white;
+  }
+
+  .turnos-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    overflow-x: auto;
+    padding: 8px 0 12px 0;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .turnos-row::-webkit-scrollbar {
+    height: 4px;
+  }
+
+  .turnos-row::-webkit-scrollbar-thumb {
+    background: #3e4c70;
+    border-radius: 10px;
+  }
+
+  .btn-turno {
+    background: #0b1220;
+    border: 2px solid #2d3a5a;
+    border-radius: 40px;
+    padding: 16px 24px;
+    font-size: 20px;
+    font-weight: 800;
+    color: #e2e8f0;
+    cursor: pointer;
+    min-height: 70px;
+    min-width: 150px;
+    white-space: nowrap;
+    touch-action: manipulation;
+    flex-shrink: 0;
+  }
+
+  .btn-turno:active {
+    background: #1a253f;
+    transform: scale(0.97);
+  }
+
+  .btn-turno.active {
+    background: rgba(59,130,246,0.15);
+    border-color: #3b82f6;
+    border-width: 3px;
+  }
+
+  .btn-turno:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .refeicoes-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    overflow-x: auto;
+    padding: 8px 0 12px 0;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .refeicoes-row::-webkit-scrollbar {
+    height: 4px;
+  }
+
+  .refeicoes-row::-webkit-scrollbar-thumb {
+    background: #3e4c70;
+    border-radius: 10px;
+  }
+
+  .ref-card {
+    background: #0b1220;
+    border: 2px solid #2d3a5a;
+    border-radius: 30px;
+    padding: 18px 22px;
+    cursor: default;
+    min-width: 200px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .ref-card.auto-selected {
+    background: rgba(59,130,246,0.15);
+    border-color: #3b82f6;
+    border-width: 3px;
+  }
+
+  .ref-name {
+    font-size: 22px;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+
+  .ref-time {
+    background: #1a253f;
+    border: 2px solid #3e4c70;
+    border-radius: 30px;
+    padding: 8px 16px;
+    font-size: 18px;
+    font-weight: 600;
+    color: #94a3b8;
+    display: inline-block;
+    width: fit-content;
+  }
+
+  .ref-status {
+    font-size: 16px;
+    color: #22c55e;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .emojis-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin: 8px 0;
+  }
+
+  .emoji-option {
+    background: #0b1220;
+    border: 2px solid #2d3a5a;
+    border-radius: 30px;
+    padding: 20px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    min-height: 140px;
+    touch-action: manipulation;
+  }
+
+  .emoji-option:active {
+    background: #1a253f;
+    transform: scale(0.96);
+  }
+
+  .emoji-option.active {
+    background: rgba(59,130,246,0.15);
+    border-color: #3b82f6;
+    border-width: 3px;
+  }
+
+  .emoji-large {
+    font-size: 58px;
+    line-height: 1;
+  }
+
+  .emoji-label {
+    font-size: 20px;
+    font-weight: 700;
+    color: #94a3b8;
+  }
+
+  .status-box {
+    background: #1a253f;
+    border-radius: 30px;
+    padding: 18px;
+    border-left: 6px solid #94a3b8;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 80px;
+  }
+
+  .status-ok {
+    border-left-color: #22c55e;
+    background: rgba(34,197,94,0.1);
+    color: #22c55e;
+  }
+
+  .status-err {
+    border-left-color: #ef4444;
+    background: rgba(239,68,68,0.1);
+    color: #ef4444;
+  }
+
+  .status-warn {
+    border-left-color: #f59e0b;
+    background: rgba(245,158,11,0.1);
+    color: #f59e0b;
+  }
+
+  .feedback-icon {
+    font-size: 36px;
+  }
+
+  @keyframes pulse-focus {
+    0% { box-shadow: 0 0 0 0 rgba(59,130,246,0.7); }
+    70% { box-shadow: 0 0 0 15px rgba(59,130,246,0); }
+    100% { box-shadow: 0 0 0 0 rgba(59,130,246,0); }
+  }
+
+  .action-focus {
+    animation: pulse-focus 1.5s infinite;
+    border-color: #3b82f6 !important;
+    border-width: 3px !important;
+    z-index: 2;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <div class="header-top">
+      <h1>
+        <span>⚡</span>
+        Votação Rápida
+      </h1>
+      <span class="badge" id="modeTag">⏰ Auto</span>
+    </div>
+
+    <div class="date-card">
+      <div class="date-icon">📅</div>
+      <div class="date-text" id="todayTag"></div>
+    </div>
+  </div>
+
+  <div class="main-card">
+    <div class="scroll-content">
+
+      <div class="etapas-row" id="etapasContainer">
+        <div class="etapa-item" id="etapa1">
+          <span class="etapa-num">1</span>
+          <span>Turno</span>
+        </div>
+        <div class="etapa-item" id="etapa2">
+          <span class="etapa-num">2</span>
+          <span>Refeição</span>
+          <span style="font-size: 14px; background: #22c55e20; padding: 4px 8px; border-radius: 20px; color: #22c55e;">auto</span>
+        </div>
+        <div class="etapa-item" id="etapa3">
+          <span class="etapa-num">3</span>
+          <span>Nota</span>
+        </div>
+      </div>
+
+      <div>
+        <div style="font-size: 18px; color: #94a3b8; margin-bottom: 8px; font-weight: 600;">1️⃣ Escolha seu turno</div>
+        <div class="turnos-row" id="turnosBtns"></div>
+      </div>
+
+      <div>
+        <div style="font-size: 18px; color: #94a3b8; margin-bottom: 8px; font-weight: 600;">
+          2️⃣ Refeição <span style="color: #22c55e; background: #22c55e20; padding: 4px 10px; border-radius: 30px;">selecionada</span>
+        </div>
+        <div class="refeicoes-row" id="refeicoesContainer"></div>
+      </div>
+
+      <div>
+        <div style="font-size: 18px; color: #94a3b8; margin-bottom: 8px; font-weight: 600;">3️⃣ Como estava? (toque e já vota)</div>
+        <div class="emojis-grid" id="opts">
+          <div class="emoji-option" data-val="1">
+            <span class="emoji-large">😖</span>
+            <span class="emoji-label">Péssimo</span>
+          </div>
+          <div class="emoji-option" data-val="2">
+            <span class="emoji-large">🙁</span>
+            <span class="emoji-label">Ruim</span>
+          </div>
+          <div class="emoji-option" data-val="3">
+            <span class="emoji-large">😐</span>
+            <span class="emoji-label">Regular</span>
+          </div>
+          <div class="emoji-option" data-val="4">
+            <span class="emoji-large">🙂</span>
+            <span class="emoji-label">Bom</span>
+          </div>
+          <div class="emoji-option" data-val="5">
+            <span class="emoji-large">🤩</span>
+            <span class="emoji-label">Ótimo</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="status" class="status-box">
+        <span class="feedback-icon">👆</span>
+        <span id="statusText">Escolha o turno</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API_VOTAR = './votar.php';
+const API_GET   = './get.php';
+
+const TURNOS_ORDER = ['comercial','t1','t2','t3'];
+const TURNOS_LABEL = {
+  comercial:'👥 Comercial',
+  t1:'1️⃣ 1º Turno',
+  t2:'2️⃣ 2º Turno',
+  t3:'3️⃣ 3º Turno'
+};
+
+const SCHEDULE = {
+  comercial:[
+    {id:'desjejum',nome:'🥐 Desjejum',inicio:'06:20',fim:'07:00'},
+    {id:'almoco',  nome:'🍛 Almoço',  inicio:'10:00',fim:'13:30'},
+    {id:'lanche1', nome:'☕ Lanche I',inicio:'16:00',fim:'17:15'}
+  ],
+  t1:[
+    {id:'desjejum',nome:'🥐 Desjejum',inicio:'06:20',fim:'07:00'},
+    {id:'almoco',  nome:'🍛 Almoço',  inicio:'10:00',fim:'13:30'},
+    {id:'lanche1', nome:'☕ Lanche I',inicio:'15:00',fim:'15:15'}
+  ],
+  t2:[
+    {id:'lanche1',nome:'☕ Lanche I',inicio:'14:20',fim:'15:00'},
+    {id:'jantar', nome:'🍽️ Jantar',  inicio:'18:00',fim:'21:30'},
+    {id:'lanche2',nome:'🌙 Lanche II',inicio:'23:00',fim:'23:15'}
+  ],
+  t3:[
+    {id:'desjejum',nome:'🥐 Desjejum',inicio:'07:00',fim:'07:15'},
+    {id:'lanche2',nome:'🌙 Lanche II',inicio:'22:20',fim:'23:00'},
+    {id:'ceia',   nome:'🍜 Ceia',    inicio:'01:00',fim:'04:00'}
+  ]
+};
+
+const toMin = hm => {
+  const [h,m] = hm.split(':').map(Number);
+  return h * 60 + m;
+};
+
+const nowMin = () => {
+  const d = new Date();
+  return d.getHours() * 60 + d.getMinutes();
+};
+
+function inRangeNow(startHM, endHM){
+  const a = toMin(startHM);
+  const b = toMin(endHM);
+  const n = nowMin();
+  return (a <= b) ? (n >= a && n <= b) : (n >= a || n <= b);
+}
+
+function turnoTemRefeicaoAberta(turno){
+  return (SCHEDULE[turno] || []).some(ref => inRangeNow(ref.inicio, ref.fim));
+}
+
+function getRefeicaoAutomatica(turno){
+  if(!turno) return null;
+  return (SCHEDULE[turno] || []).find(ref => inRangeNow(ref.inicio, ref.fim)) || null;
+}
+
+let selTurno = null;
+let selMeal  = null;
+let selValor = null;
+let isSending = false;
+
+const statusDiv = document.getElementById('status');
+const statusText = document.getElementById('statusText');
+
+const d = new Date();
+document.getElementById('todayTag').innerHTML =
+  `${d.toLocaleDateString('pt-BR', { weekday: 'short' }).toUpperCase()} ${d.toLocaleDateString('pt-BR')}`;
+
+function buildTurnos(){
+  const cont = document.getElementById('turnosBtns');
+  cont.innerHTML = '';
+
+  TURNOS_ORDER.forEach(turno => {
+    const b = document.createElement('button');
+    b.className = 'btn-turno';
+    b.dataset.turno = turno;
+    b.textContent = TURNOS_LABEL[turno];
+
+    b.addEventListener('click', () => {
+      if (b.disabled || isSending) return;
+
+      selTurno = turno;
+      selMeal = getRefeicaoAutomatica(turno);
+      selValor = null;
+
+      updateAll();
+
+      if (selMeal) {
+        fetchFeedback();
+      }
+    });
+
+    cont.appendChild(b);
+  });
+
+  updateTurnosStatus();
+}
+
+function updateTurnosStatus(){
+  document.querySelectorAll('#turnosBtns .btn-turno').forEach(btn => {
+    const turno = btn.dataset.turno;
+    btn.disabled = !turnoTemRefeicaoAberta(turno) || isSending;
+    btn.classList.toggle('active', btn.dataset.turno === selTurno);
+  });
+}
+
+function renderRefeicoesAutomaticas(){
+  const container = document.getElementById('refeicoesContainer');
+  container.innerHTML = '';
+
+  if (!selTurno) {
+    container.innerHTML = '<div style="color:#94a3b8; padding:15px; font-size:18px;">Selecione um turno</div>';
+    return;
+  }
+
+  const refeicoes = SCHEDULE[selTurno] || [];
+
+  refeicoes.forEach(ref => {
+    const aberto = inRangeNow(ref.inicio, ref.fim);
+    const isSelected = selMeal?.id === ref.id;
+
+    const el = document.createElement('div');
+    el.className = `ref-card${aberto && isSelected ? ' auto-selected' : ''}`;
+
+    el.innerHTML = `
+      <span class="ref-name">${ref.nome}</span>
+      <span class="ref-time">${ref.inicio}–${ref.fim}</span>
+      ${aberto ? '<span class="ref-status">✅ Disponível agora</span>' : '<span style="color:#ef4444; font-size:16px;">⏰ Fechado</span>'}
+    `;
+
+    container.appendChild(el);
+  });
+
+  setTimeout(() => {
+    const selected = container.querySelector('.auto-selected');
+    if (selected) {
+      selected.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }
+  }, 100);
+}
+
+async function fetchFeedback(){
+  if (!selTurno || !selMeal) return;
+
+  try {
+    const r = await fetch(`${API_GET}?turno=${encodeURIComponent(selTurno)}&refeicao_id=${encodeURIComponent(selMeal.id)}`);
+    const j = await r.json();
+
+    if (j?.ok && j.scope === 'meal') {
+      updateStatusMessage(j.feedback || '', false);
+    }
+  } catch (e) {}
+}
+
+function updateStatusMessage(msg, isError = false){
+  statusDiv.className = 'status-box';
+
+  if (isError) {
+    statusDiv.classList.add('status-err');
+    statusDiv.innerHTML = `<span class="feedback-icon">⚠️</span><span>${msg || 'Erro ao votar'}</span>`;
+  } else if (msg) {
+    statusDiv.classList.add('status-ok');
+    statusDiv.innerHTML = `<span class="feedback-icon">✅</span><span>${msg}</span>`;
+  } else {
+    statusDiv.innerHTML = `<span class="feedback-icon">👆</span><span>${!selTurno ? 'Escolha o turno' : 'Escolha a nota'}</span>`;
+  }
+}
+
+function highlightValor(){
+  document.querySelectorAll('#opts .emoji-option').forEach(o => {
+    o.classList.toggle('active', o.dataset.val === String(selValor));
+  });
+}
+
+function updateEtapas(){
+  document.getElementById('etapa1').classList.remove('active-step');
+  document.getElementById('etapa2').classList.remove('active-step');
+  document.getElementById('etapa3').classList.remove('active-step');
+
+  if (!selTurno) {
+    document.getElementById('etapa1').classList.add('active-step');
+  } else if (!selMeal) {
+    document.getElementById('etapa2').classList.add('active-step');
+  } else if (!selValor) {
+    document.getElementById('etapa3').classList.add('active-step');
+  }
+}
+
+function updateUI(){
+  updateTurnosStatus();
+  renderRefeicoesAutomaticas();
+  highlightValor();
+  updateEtapas();
+
+  if (!selTurno) {
+    updateStatusMessage('', false);
+    return;
+  }
+
+  if (!selMeal) {
+    statusDiv.className = 'status-box status-warn';
+    statusDiv.innerHTML = `<span class="feedback-icon">⏰</span><span>Nenhuma refeição disponível</span>`;
+    return;
+  }
+
+  if (!inRangeNow(selMeal.inicio, selMeal.fim)) {
+    statusDiv.className = 'status-box status-warn';
+    statusDiv.innerHTML = `<span class="feedback-icon">⏰</span><span>Refeição fechada</span>`;
+    return;
+  }
+
+  if (!selValor) {
+    statusDiv.className = 'status-box status-warn';
+    statusDiv.innerHTML = `<span class="feedback-icon">3️⃣</span><span>Toque em um emoji para votar</span>`;
+  }
+
+  updateFocus();
+}
+
+function updateFocus(){
+  document.querySelectorAll('.action-focus').forEach(e => e.classList.remove('action-focus'));
+
+  if (isSending) return;
+
+  if (!selTurno) {
+    document.querySelectorAll('#turnosBtns .btn-turno:not(:disabled)').forEach(e => e.classList.add('action-focus'));
+  } else if (!selValor && selMeal && inRangeNow(selMeal.inicio, selMeal.fim)) {
+    document.querySelectorAll('#opts .emoji-option').forEach(e => e.classList.add('action-focus'));
+  }
+}
+
+function updateAll(){
+  updateUI();
+}
+
+async function enviarVoto(valor){
+  if (isSending || !selTurno || !selMeal) return;
+
+  if (!inRangeNow(selMeal.inicio, selMeal.fim)) {
+    updateUI();
+    return;
+  }
+
+  isSending = true;
+
+  try {
+    const resp = await fetch(API_VOTAR, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        turno: selTurno,
+        refeicao_id: selMeal.id,
+        nota: valor
+      })
+    });
+
+    const data = await resp.json();
+    const msg = data?.msg || '';
+
+    if (resp.ok && data?.ok !== false) {
+      statusDiv.className = 'status-box status-ok';
+      statusDiv.innerHTML = `<span class="feedback-icon">🎉</span><span>${msg || 'Voto registrado!'}</span>`;
+      setTimeout(() => window.location.reload(), 2000);
+    } else {
+      statusDiv.className = 'status-box status-err';
+      statusDiv.innerHTML = `<span class="feedback-icon">⚠️</span><span>${msg || 'Erro ao registrar voto'}</span>`;
+      setTimeout(() => window.location.reload(), 2000);
+    }
+  } catch (e) {
+    statusDiv.className = 'status-box status-err';
+    statusDiv.innerHTML = `<span class="feedback-icon">📡</span><span>Sem conexão</span>`;
+  } finally {
+    isSending = false;
+    updateUI();
+  }
+}
+
+document.querySelectorAll('#opts .emoji-option').forEach(opt => {
+  opt.addEventListener('click', async () => {
+    if (isSending || !selTurno || !selMeal) return;
+
+    const valor = Number(opt.dataset.val);
+    selValor = valor;
+    highlightValor();
+    updateUI();
+    await enviarVoto(valor);
+  });
+});
+
+setInterval(() => {
+  if (selTurno && !turnoTemRefeicaoAberta(selTurno)) {
+    selTurno = null;
+    selMeal = null;
+    selValor = null;
+  } else if (selTurno) {
+    const novaRef = getRefeicaoAutomatica(selTurno);
+    if (novaRef && (!selMeal || novaRef.id !== selMeal.id)) {
+      selMeal = novaRef;
+      selValor = null;
+      fetchFeedback();
+    }
+  }
+
+  updateAll();
+}, 30000);
+
+buildTurnos();
+updateAll();
+</script>
+</body>
+</html>

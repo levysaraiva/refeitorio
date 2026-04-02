@@ -1,0 +1,42 @@
+/* ============================================================
+   DDL — Tabela de votos do refeitório
+   Banco: SQL Server
+   Obs.: índice único garante 1 voto/dia/dispositivo/refeição/turno
+============================================================ */
+IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE name = 'IS_REFEITORIO' AND schema_id = SCHEMA_ID('dbo'))
+BEGIN
+  CREATE TABLE [dbo].[IS_REFEITORIO](
+    [id]           BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT PK_IS_REFEITORIO PRIMARY KEY,
+    [data_ref]     DATE        NOT NULL CONSTRAINT DF_IS_REFEITORIO_data_ref DEFAULT (CAST(getdate() AS date)),
+    [turno]        VARCHAR(16) NOT NULL,   -- comercial, t1, t2, t3
+    [refeicao_id]  VARCHAR(16) NOT NULL,   -- desjejum, almoco, lanche1, jantar, lanche2, ceia
+    [nota]         TINYINT     NOT NULL,   -- 1..5
+    [device_id]    VARCHAR(128) NOT NULL,  -- fingerprint/cookie do dispositivo
+    [client_ip]    VARCHAR(64)  NULL,
+    [user_agent]   VARCHAR(255) NULL,
+    [created_at]   DATETIME2(0) NOT NULL CONSTRAINT DF_IS_REFEITORIO_created_at DEFAULT (getdate())
+  );
+END
+GO
+
+/* --------- Regras básicas --------- */
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_IS_REF_nota_1_5')
+  ALTER TABLE dbo.IS_REFEITORIO WITH CHECK
+    ADD CONSTRAINT CK_IS_REF_nota_1_5 CHECK ([nota] BETWEEN 1 AND 5);
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_IS_REF_turno')
+  ALTER TABLE dbo.IS_REFEITORIO WITH CHECK
+    ADD CONSTRAINT CK_IS_REF_turno CHECK ([turno] IN ('comercial','t1','t2','t3'));
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_IS_REF_refeicao')
+  ALTER TABLE dbo.IS_REFEITORIO WITH CHECK
+    ADD CONSTRAINT CK_IS_REF_refeicao CHECK ([refeicao_id] IN ('desjejum','almoco','lanche1','jantar','lanche2','ceia'));
+GO
+
+/* --------- 1 voto por dia/dispositivo/refeição/turno --------- */
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'UX_IS_REF_DiaTurnoRefeicaoDevice' AND object_id = OBJECT_ID('dbo.IS_REFEITORIO'))
+  CREATE UNIQUE INDEX UX_IS_REF_DiaTurnoRefeicaoDevice
+    ON dbo.IS_REFEITORIO (data_ref, turno, refeicao_id, device_id);
+GO

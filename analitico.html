@@ -1,0 +1,1320 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Relatório Analítico — Fornecedor</title>
+<style>
+  :root{
+    --bg:#0b1220;
+    --card:#0f172a;
+    --ink:#e2e8f0;
+    --muted:#94a3b8;
+    --border:#1f2a44;
+    --grad1:#16a34a;
+    --grad2:#22c55e;
+    --grad3:#3b82f6;
+    --grad4:#f59e0b;
+    --panel:#0b1220;
+    --critico:#ef4444;
+    --atencao:#f59e0b;
+    --sucesso:#22c55e;
+    --info:#3b82f6;
+  }
+
+  *{
+    box-sizing:border-box;
+    margin:0;
+    padding:0;
+  }
+
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font:15px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, Arial;
+    overflow-x:hidden;
+  }
+
+  .wrap{
+    max-width:1400px;
+    margin:0 auto;
+    padding:16px;
+  }
+
+  header{
+    display:flex;
+    flex-wrap:wrap;
+    gap:16px;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:24px;
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:20px;
+    padding:20px 24px;
+  }
+
+  .title h1{
+    margin:0;
+    font-size:24px;
+    font-weight:800;
+    background:linear-gradient(135deg,#fff,var(--grad2));
+    -webkit-background-clip:text;
+    -webkit-text-fill-color:transparent;
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+
+  .sub{
+    color:var(--muted);
+    font-size:14px;
+    margin-top:4px;
+  }
+
+  .controls{
+    display:flex;
+    gap:12px;
+    align-items:center;
+    flex-wrap:wrap;
+  }
+
+  .periodo-box{
+    display:flex;
+    gap:8px;
+    align-items:center;
+    background:var(--bg);
+    border:1px solid var(--border);
+    border-radius:40px;
+    padding:4px;
+  }
+
+  .periodo-btn{
+    background:transparent;
+    border:none;
+    color:var(--muted);
+    padding:8px 16px;
+    border-radius:30px;
+    cursor:pointer;
+    font-weight:600;
+    font-size:13px;
+    transition:all .2s;
+  }
+
+  .periodo-btn:hover{
+    color:var(--ink);
+  }
+
+  .periodo-btn.active{
+    background:var(--grad2);
+    color:#000;
+  }
+
+  .date-range{
+    display:flex;
+    gap:8px;
+    align-items:center;
+  }
+
+  .date-input{
+    background:var(--bg);
+    border:1px solid var(--border);
+    color:var(--ink);
+    padding:8px 12px;
+    border-radius:30px;
+    font-size:13px;
+  }
+
+  .btn{
+    background:var(--bg);
+    border:1px solid var(--border);
+    color:var(--ink);
+    padding:8px 16px;
+    border-radius:30px;
+    cursor:pointer;
+    font-weight:600;
+    font-size:13px;
+    transition:all .2s;
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+
+  .btn:hover{
+    border-color:var(--grad2);
+    background:var(--card);
+    transform:translateY(-2px);
+  }
+
+  .btn-primary{
+    background:var(--grad2);
+    border-color:var(--grad2);
+    color:#000;
+  }
+
+  .btn-primary:hover{
+    background:#2ecc71;
+    border-color:#2ecc71;
+  }
+
+  .aviso{
+    background:var(--atencao);
+    color:#000;
+    padding:12px 20px;
+    border-radius:12px;
+    margin-bottom:20px;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-weight:600;
+  }
+
+  .kpi-globais{
+    display:grid;
+    grid-template-columns:repeat(4, 1fr);
+    gap:16px;
+    margin-bottom:24px;
+  }
+
+  .kpi-card{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:20px;
+    padding:20px;
+    display:flex;
+    align-items:center;
+    gap:16px;
+    transition:all .3s;
+  }
+
+  .kpi-card:hover{
+    transform:translateY(-4px);
+    border-color:var(--grad2);
+    box-shadow:0 10px 30px rgba(34,197,94,.1);
+  }
+
+  .kpi-icon{
+    width:50px;
+    height:50px;
+    background:var(--bg);
+    border-radius:50%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:24px;
+  }
+
+  .kpi-info h3{
+    color:var(--muted);
+    font-size:14px;
+    font-weight:600;
+    margin-bottom:4px;
+  }
+
+  .kpi-info .valor{
+    font-size:28px;
+    font-weight:900;
+    color:var(--grad2);
+    line-height:1.2;
+  }
+
+  .kpi-info .valor small{
+    font-size:14px;
+    color:var(--muted);
+    font-weight:400;
+  }
+
+  .filtros{
+    display:flex;
+    flex-wrap:wrap;
+    gap:16px;
+    margin-bottom:24px;
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:20px;
+    padding:20px;
+  }
+
+  .filtro-grupo{
+    flex:1;
+    min-width:200px;
+  }
+
+  .filtro-label{
+    color:var(--muted);
+    font-size:12px;
+    font-weight:600;
+    text-transform:uppercase;
+    margin-bottom:8px;
+  }
+
+  .filtro-select{
+    width:100%;
+    background:var(--bg);
+    border:1px solid var(--border);
+    color:var(--ink);
+    padding:10px 12px;
+    border-radius:12px;
+    font-size:14px;
+    cursor:pointer;
+  }
+
+  .tabela-container{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:20px;
+    padding:20px;
+    margin-bottom:24px;
+    overflow-x:auto;
+  }
+
+  .tabela-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:20px;
+  }
+
+  .tabela-header h2{
+    font-size:18px;
+    font-weight:800;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+
+  .tabela-header h2 span{
+    color:var(--muted);
+    font-size:14px;
+    font-weight:400;
+  }
+
+  .export-btn{
+    background:var(--bg);
+    border:1px solid var(--border);
+    color:var(--ink);
+    padding:8px 16px;
+    border-radius:30px;
+    cursor:pointer;
+    font-weight:600;
+    font-size:13px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+
+  .export-btn:hover{
+    border-color:var(--grad2);
+  }
+
+  table{
+    width:100%;
+    border-collapse:collapse;
+  }
+
+  th{
+    text-align:left;
+    padding:16px 12px;
+    color:var(--muted);
+    font-weight:600;
+    font-size:13px;
+    text-transform:uppercase;
+    letter-spacing:.5px;
+    border-bottom:2px solid var(--border);
+  }
+
+  td{
+    padding:16px 12px;
+    border-bottom:1px solid var(--border);
+    font-size:14px;
+  }
+
+  tr:hover td{
+    background:rgba(255,255,255,.02);
+  }
+
+  .nota-indicator{
+    display:inline-block;
+    width:8px;
+    height:8px;
+    border-radius:50%;
+    margin-right:8px;
+  }
+
+  .nota-5{ background:var(--grad2); }
+  .nota-4{ background:#8bc34a; }
+  .nota-3{ background:var(--atencao); }
+  .nota-2{ background:#ff9800; }
+  .nota-1{ background:var(--critico); }
+
+  .status-badge{
+    padding:4px 12px;
+    border-radius:30px;
+    font-size:12px;
+    font-weight:600;
+    display:inline-block;
+  }
+
+  .status-excelente{
+    background:rgba(34,197,94,.15);
+    color:var(--grad2);
+    border:1px solid var(--grad2);
+  }
+
+  .status-bom{
+    background:rgba(59,130,246,.15);
+    color:var(--info);
+    border:1px solid var(--info);
+  }
+
+  .status-atencao{
+    background:rgba(245,158,11,.15);
+    color:var(--atencao);
+    border:1px solid var(--atencao);
+  }
+
+  .status-critico{
+    background:rgba(239,68,68,.15);
+    color:var(--critico);
+    border:1px solid var(--critico);
+  }
+
+  .graficos-grid{
+    display:grid;
+    grid-template-columns:repeat(2, 1fr);
+    gap:20px;
+    margin-bottom:24px;
+  }
+
+  .grafico-card{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:20px;
+    padding:20px;
+  }
+
+  .grafico-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:20px;
+  }
+
+  .grafico-header h3{
+    font-size:16px;
+    font-weight:700;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+
+  .grafico-barras{
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+  }
+
+  .grafico-barra-item{
+    display:flex;
+    align-items:center;
+    gap:12px;
+  }
+
+  .grafico-barra-label{
+    width:120px;
+    font-size:13px;
+    color:var(--muted);
+  }
+
+  .grafico-barra-container{
+    flex:1;
+    height:30px;
+    background:var(--bg);
+    border:1px solid var(--border);
+    border-radius:8px;
+    overflow:hidden;
+    display:flex;
+  }
+
+  .grafico-barra-segmento{
+    height:100%;
+    transition:width .3s;
+  }
+
+  .grafico-barra-valor{
+    width:60px;
+    text-align:right;
+    font-size:13px;
+    font-weight:600;
+  }
+
+  .seg-5{ background:var(--grad2); }
+  .seg-4{ background:#8bc34a; }
+  .seg-3{ background:var(--atencao); }
+  .seg-2{ background:#ff9800; }
+  .seg-1{ background:var(--critico); }
+
+  .insights{
+    background:linear-gradient(145deg, var(--card), #0f1a30);
+    border:1px solid var(--border);
+    border-radius:20px;
+    padding:24px;
+    margin-top:24px;
+  }
+
+  .insights h3{
+    font-size:18px;
+    font-weight:800;
+    margin-bottom:20px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+
+  .insights-grid{
+    display:grid;
+    grid-template-columns:repeat(3, 1fr);
+    gap:20px;
+  }
+
+  .insight-item{
+    background:var(--bg);
+    border:1px solid var(--border);
+    border-radius:16px;
+    padding:16px;
+  }
+
+  .insight-item h4{
+    color:var(--muted);
+    font-size:13px;
+    font-weight:600;
+    text-transform:uppercase;
+    margin-bottom:12px;
+  }
+
+  .insight-valor{
+    font-size:20px;
+    font-weight:800;
+    margin-bottom:8px;
+  }
+
+  .insight-desc{
+    color:var(--muted);
+    font-size:13px;
+  }
+
+  .spinner{
+    width:40px;
+    height:40px;
+    border:3px solid var(--border);
+    border-top-color:var(--grad2);
+    border-radius:50%;
+    animation:spin 1s linear infinite;
+    margin:20px auto;
+  }
+
+  @keyframes spin{
+    to{ transform:rotate(360deg); }
+  }
+
+  .loading-container{
+    text-align:center;
+    padding:40px;
+    color:var(--muted);
+  }
+
+  .sem-dados{
+    text-align:center;
+    padding:60px 20px;
+    color:var(--muted);
+  }
+
+  .sem-dados .emoji{
+    font-size:48px;
+    margin-bottom:16px;
+    opacity:.5;
+  }
+
+  @media (max-width:1200px){
+    .kpi-globais{
+      grid-template-columns:repeat(2, 1fr);
+    }
+
+    .graficos-grid{
+      grid-template-columns:1fr;
+    }
+
+    .insights-grid{
+      grid-template-columns:1fr;
+    }
+  }
+
+  @media (max-width:768px){
+    .kpi-globais{
+      grid-template-columns:1fr;
+    }
+
+    .filtros{
+      flex-direction:column;
+    }
+
+    .date-range{
+      flex-direction:column;
+      width:100%;
+    }
+
+    .date-input{
+      width:100%;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="title">
+      <h1>
+        <span>📊</span>
+        Relatório Analítico por Fornecedor
+      </h1>
+      <div class="sub">Análise detalhada de desempenho por refeição e período</div>
+    </div>
+    <div class="controls">
+      <div class="periodo-box">
+        <button class="periodo-btn" data-dias="7">7 dias</button>
+        <button class="periodo-btn" data-dias="15">15 dias</button>
+        <button class="periodo-btn" data-dias="30">30 dias</button>
+        <button class="periodo-btn" data-dias="90">90 dias</button>
+      </div>
+      <div class="date-range">
+        <input type="date" id="dataInicio" class="date-input">
+        <span>até</span>
+        <input type="date" id="dataFim" class="date-input">
+        <button id="btnAplicar" class="btn btn-primary">Aplicar</button>
+      </div>
+      <button id="btnFull" class="btn" title="Tela cheia">⛶</button>
+    </div>
+  </header>
+
+  <div id="avisoContainer"></div>
+
+  <div class="kpi-globais">
+    <div class="kpi-card">
+      <div class="kpi-icon">📊</div>
+      <div class="kpi-info">
+        <h3>Total de Votos</h3>
+        <div class="valor" id="kpiTotalVotos">0</div>
+      </div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon">⭐</div>
+      <div class="kpi-info">
+        <h3>Média Geral</h3>
+        <div class="valor" id="kpiMediaGeral">0.0</div>
+      </div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon">👍</div>
+      <div class="kpi-info">
+        <h3>Satisfação</h3>
+        <div class="valor" id="kpiSatisfacao">0%</div>
+      </div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon">📈</div>
+      <div class="kpi-info">
+        <h3>NPS Médio</h3>
+        <div class="valor" id="kpiNPSMedio">0</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="filtros">
+    <div class="filtro-grupo">
+      <div class="filtro-label">Turno</div>
+      <select id="filtroTurno" class="filtro-select">
+        <option value="todos">Todos os Turnos</option>
+        <option value="comercial">👥 Comercial</option>
+        <option value="t1">1️⃣ 1º Turno</option>
+        <option value="t2">2️⃣ 2º Turno</option>
+        <option value="t3">3️⃣ 3º Turno</option>
+      </select>
+    </div>
+    <div class="filtro-grupo">
+      <div class="filtro-label">Refeição</div>
+      <select id="filtroRefeicao" class="filtro-select">
+        <option value="todos">Todas as Refeições</option>
+        <option value="desjejum">🥐 Desjejum</option>
+        <option value="almoco">🍛 Almoço</option>
+        <option value="lanche1">☕ Lanche I</option>
+        <option value="jantar">🍽️ Jantar</option>
+        <option value="lanche2">🌙 Lanche II</option>
+        <option value="ceia">🍜 Ceia</option>
+      </select>
+    </div>
+    <div class="filtro-grupo">
+      <div class="filtro-label">Ordenar por</div>
+      <select id="filtroOrdenacao" class="filtro-select">
+        <option value="media">Média (maior p/ menor)</option>
+        <option value="nps">NPS (maior p/ menor)</option>
+        <option value="votos">Total de votos</option>
+        <option value="data">Data (mais recente)</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="tabela-container">
+    <div class="tabela-header">
+      <h2>
+        📋 Detalhamento por Refeição
+        <span id="totalRegistros">(0 registros)</span>
+      </h2>
+      <button id="btnExportar" class="export-btn">
+        <span>📥</span> Exportar CSV
+      </button>
+    </div>
+    <div id="tabelaWrapper">
+      <table id="tabelaDados">
+        <thead>
+          <tr>
+            <th>Data</th>
+            <th>Turno</th>
+            <th>Refeição</th>
+            <th>Votos</th>
+            <th>Média</th>
+            <th>Positivas</th>
+            <th>NPS</th>
+            <th>Status</th>
+            <th>Distribuição</th>
+          </tr>
+        </thead>
+        <tbody id="tabelaBody">
+          <tr>
+            <td colspan="9">
+              <div class="loading-container">
+                <div class="spinner"></div>
+                <p>Carregando dados...</p>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="graficos-grid">
+    <div class="grafico-card">
+      <div class="grafico-header">
+        <h3>📊 Desempenho por Refeição</h3>
+        <span class="badge" id="graficoMediaLabel">Média</span>
+      </div>
+      <div class="grafico-barras" id="graficoMedia">
+        <div class="loading-container">
+          <div class="spinner"></div>
+        </div>
+      </div>
+    </div>
+    <div class="grafico-card">
+      <div class="grafico-header">
+        <h3>📈 Distribuição das Notas</h3>
+        <span class="badge" id="graficoDistribuicaoLabel">Total</span>
+      </div>
+      <div class="grafico-barras" id="graficoDistribuicao">
+        <div class="loading-container">
+          <div class="spinner"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="insights">
+    <h3>💡 Insights e Recomendações</h3>
+    <div class="insights-grid" id="insightsContainer">
+      <div class="insight-item">
+        <h4>Melhor Refeição</h4>
+        <div class="insight-valor" id="melhorRefeicao">—</div>
+        <div class="insight-desc" id="melhorRefeicaoDesc">—</div>
+      </div>
+      <div class="insight-item">
+        <h4>Precisa Atenção</h4>
+        <div class="insight-valor" id="piorRefeicao">—</div>
+        <div class="insight-desc" id="piorRefeicaoDesc">—</div>
+      </div>
+      <div class="insight-item">
+        <h4>Oportunidade</h4>
+        <div class="insight-valor" id="oportunidade">—</div>
+        <div class="insight-desc" id="oportunidadeDesc">—</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API_HISTORICO = './get_historico.php';
+
+const TURNOS = ['comercial', 't1', 't2', 't3'];
+const TURNOS_LABEL = {
+  comercial: '👥 Comercial',
+  t1: '1️⃣ 1º Turno',
+  t2: '2️⃣ 2º Turno',
+  t3: '3️⃣ 3º Turno'
+};
+
+const REFEICOES_POR_TURNO = {
+  comercial: ['desjejum', 'almoco', 'lanche1'],
+  t1: ['desjejum', 'almoco', 'lanche1'],
+  t2: ['lanche1', 'jantar', 'lanche2'],
+  t3: ['desjejum', 'lanche2', 'ceia']
+};
+
+const REFEICOES_LABEL = {
+  desjejum: '🥐 Desjejum',
+  almoco: '🍛 Almoço',
+  lanche1: '☕ Lanche I',
+  jantar: '🍽️ Jantar',
+  lanche2: '🌙 Lanche II',
+  ceia: '🍜 Ceia'
+};
+
+const NPS_SIGNIFICADO = (nps) => {
+  if (nps < 0) return { texto: 'Crítico', classe: 'status-critico' };
+  if (nps < 50) return { texto: 'Atenção', classe: 'status-atencao' };
+  if (nps < 75) return { texto: 'Bom', classe: 'status-bom' };
+  return { texto: 'Excelente', classe: 'status-excelente' };
+};
+
+const byId = id => document.getElementById(id);
+
+let dadosCompletos = [];
+let dadosFiltrados = [];
+
+function hojeISO() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function dataAtras(dias) {
+  const d = new Date();
+  d.setDate(d.getDate() - dias);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function diffDias(dataInicio, dataFim) {
+  const ini = new Date(dataInicio + 'T00:00:00');
+  const fim = new Date(dataFim + 'T00:00:00');
+  const diffMs = fim.getTime() - ini.getTime();
+  return Math.max(1, Math.floor(diffMs / 86400000) + 1);
+}
+
+function dentroDoPeriodo(data, inicio, fim) {
+  return data >= inicio && data <= fim;
+}
+
+function normalizarNumero(valor, fallback = 0) {
+  const n = parseFloat(valor);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+function mostrarAviso(mensagem, tipo = 'info') {
+  const container = byId('avisoContainer');
+  const cores = {
+    info: 'var(--info)',
+    sucesso: 'var(--sucesso)',
+    atencao: 'var(--atencao)',
+    erro: 'var(--critico)'
+  };
+
+  container.innerHTML = `
+    <div class="aviso" style="background:${cores[tipo]};">
+      ${mensagem}
+    </div>
+  `;
+
+  setTimeout(() => {
+    container.innerHTML = '';
+  }, 5000);
+}
+
+async function carregarDadosHistorico(turno, refeicao, dias = 30) {
+  try {
+    if (turno !== 'todos' && refeicao !== 'todos') {
+      const refeicoesValidas = REFEICOES_POR_TURNO[turno] || [];
+      if (!refeicoesValidas.includes(refeicao)) {
+        return { ok:false, dados:[], erro:'Combinação inválida' };
+      }
+    }
+
+    const url = `${API_HISTORICO}?turno=${encodeURIComponent(turno)}&refeicao=${encodeURIComponent(refeicao)}&dias=${encodeURIComponent(dias)}`;
+    const response = await fetch(url, { cache: 'no-store' });
+
+    if (!response.ok) {
+      return { ok:false, dados:[], erro:`HTTP ${response.status}` };
+    }
+
+    const text = await response.text();
+
+    if (text.trim().startsWith('<')) {
+      return { ok:false, dados:[], erro:'Resposta HTML (possível erro de rota/API)' };
+    }
+
+    const data = JSON.parse(text);
+    return data;
+  } catch (e) {
+    return { ok:false, dados:[], erro:e.message };
+  }
+}
+
+async function carregarTodosDados(dias = 30) {
+  const turno = byId('filtroTurno').value;
+  const refeicao = byId('filtroRefeicao').value;
+
+  let todosDados = [];
+  let erros = 0;
+
+  if (turno !== 'todos' && refeicao !== 'todos') {
+    const data = await carregarDadosHistorico(turno, refeicao, dias);
+    if (data.ok && Array.isArray(data.dados)) {
+      data.dados.forEach(item => {
+        todosDados.push({
+          ...item,
+          turno,
+          turnoLabel: TURNOS_LABEL[turno],
+          refeicao,
+          refeicaoLabel: REFEICOES_LABEL[refeicao]
+        });
+      });
+    } else {
+      erros++;
+    }
+  } else {
+    for (const t of TURNOS) {
+      const refeicoesBuscar = refeicao === 'todos' ? REFEICOES_POR_TURNO[t] : [refeicao];
+
+      for (const r of refeicoesBuscar) {
+        if (!r || r === 'todos') continue;
+
+        const data = await carregarDadosHistorico(t, r, dias);
+        if (data.ok && Array.isArray(data.dados)) {
+          data.dados.forEach(item => {
+            todosDados.push({
+              ...item,
+              turno: t,
+              turnoLabel: TURNOS_LABEL[t],
+              refeicao: r,
+              refeicaoLabel: REFEICOES_LABEL[r]
+            });
+          });
+        } else {
+          erros++;
+        }
+      }
+    }
+  }
+
+  if (erros > 0 && todosDados.length === 0) {
+    mostrarAviso('Nenhum dado encontrado. Verifique se há votos registrados no período.', 'atencao');
+  } else if (erros > 0) {
+    mostrarAviso(`${erros} combinações não retornaram dados.`, 'info');
+  }
+
+  return todosDados;
+}
+
+function calcularKPIs(dados) {
+  if (dados.length === 0) {
+    return { total:0, media:'0.00', positivas:0, nps:0 };
+  }
+
+  let totalVotos = 0;
+  let somaMedias = 0;
+  let somaPositivas = 0;
+  let somaNPS = 0;
+  let count = 0;
+
+  dados.forEach(item => {
+    const total = Number(item.total) || 0;
+    const media = normalizarNumero(item.media, 0);
+
+    if (total > 0) {
+      totalVotos += total;
+      somaMedias += media;
+      somaPositivas += Number(item.positivas) || 0;
+      somaNPS += Number(item.nps) || 0;
+      count++;
+    }
+  });
+
+  return {
+    total: totalVotos,
+    media: count > 0 ? (somaMedias / count).toFixed(2) : '0.00',
+    positivas: count > 0 ? Math.round(somaPositivas / count) : 0,
+    nps: count > 0 ? Math.round(somaNPS / count) : 0
+  };
+}
+
+function renderTabela(dados) {
+  const tbody = byId('tabelaBody');
+
+  if (dados.length === 0) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="9">
+          <div class="sem-dados">
+            <div class="emoji">📊</div>
+            <h3>Nenhum dado encontrado</h3>
+            <p>Tente selecionar outro período ou filtro.</p>
+          </div>
+        </td>
+      </tr>
+    `;
+    byId('totalRegistros').textContent = '(0 registros)';
+    return;
+  }
+
+  let html = '';
+
+  dados.forEach(item => {
+    const status = NPS_SIGNIFICADO(Number(item.nps) || 0);
+    const media = normalizarNumero(item.media, 0).toFixed(2);
+    const dataParts = String(item.data).split('-');
+    const dataFormatada = dataParts.length === 3
+      ? `${dataParts[2]}/${dataParts[1]}/${dataParts[0]}`
+      : item.data;
+
+    const total = Number(item.total) || 0;
+    const dist = item.detalhes || {};
+    const p5 = total > 0 ? Math.round(((dist['5'] || 0) / total) * 100) : 0;
+    const p4 = total > 0 ? Math.round(((dist['4'] || 0) / total) * 100) : 0;
+    const p3 = total > 0 ? Math.round(((dist['3'] || 0) / total) * 100) : 0;
+    const p2 = total > 0 ? Math.round(((dist['2'] || 0) / total) * 100) : 0;
+    const p1 = total > 0 ? Math.round(((dist['1'] || 0) / total) * 100) : 0;
+
+    html += `
+      <tr>
+        <td>${dataFormatada}</td>
+        <td>${item.turnoLabel}</td>
+        <td>${item.refeicaoLabel}</td>
+        <td><strong>${total}</strong></td>
+        <td><strong>${media}</strong></td>
+        <td>${Number(item.positivas) || 0}%</td>
+        <td><span class="status-badge ${status.classe}">${Number(item.nps) || 0}</span></td>
+        <td><span class="status-badge ${status.classe}">${status.texto}</span></td>
+        <td style="font-size:11px;">
+          <span class="nota-indicator nota-5"></span>${p5}%
+          <span class="nota-indicator nota-4"></span>${p4}%
+          <span class="nota-indicator nota-3"></span>${p3}%
+          <span class="nota-indicator nota-2"></span>${p2}%
+          <span class="nota-indicator nota-1"></span>${p1}%
+        </td>
+      </tr>
+    `;
+  });
+
+  tbody.innerHTML = html;
+  byId('totalRegistros').textContent = `(${dados.length} registros)`;
+}
+
+function renderGraficos(dados) {
+  const mediasPorRefeicao = {};
+  const contagemPorRefeicao = {};
+
+  dados.forEach(item => {
+    const key = item.refeicaoLabel;
+    if (!mediasPorRefeicao[key]) {
+      mediasPorRefeicao[key] = 0;
+      contagemPorRefeicao[key] = 0;
+    }
+
+    const media = normalizarNumero(item.media, 0);
+    if (media > 0) {
+      mediasPorRefeicao[key] += media;
+      contagemPorRefeicao[key]++;
+    }
+  });
+
+  const mediaRefeicoes = [];
+  for (const [ref, soma] of Object.entries(mediasPorRefeicao)) {
+    const media = contagemPorRefeicao[ref] > 0 ? soma / contagemPorRefeicao[ref] : 0;
+    mediaRefeicoes.push({ ref, media });
+  }
+
+  mediaRefeicoes.sort((a, b) => b.media - a.media);
+
+  let graficoMediaHTML = '';
+  if (mediaRefeicoes.length === 0) {
+    graficoMediaHTML = '<div class="sem-dados"><p>Sem dados suficientes</p></div>';
+  } else {
+    mediaRefeicoes.forEach(item => {
+      const percentual = (item.media / 5) * 100;
+      graficoMediaHTML += `
+        <div class="grafico-barra-item">
+          <div class="grafico-barra-label">${item.ref}</div>
+          <div class="grafico-barra-container">
+            <div class="grafico-barra-segmento seg-5" style="width:${percentual}%"></div>
+          </div>
+          <div class="grafico-barra-valor">${item.media.toFixed(2)}</div>
+        </div>
+      `;
+    });
+  }
+
+  byId('graficoMedia').innerHTML = graficoMediaHTML;
+
+  const distribGlobal = { '1':0, '2':0, '3':0, '4':0, '5':0 };
+  let totalGlobal = 0;
+
+  dados.forEach(item => {
+    if (item.detalhes) {
+      Object.entries(item.detalhes).forEach(([nota, qtd]) => {
+        const valor = Number(qtd) || 0;
+        distribGlobal[nota] = (distribGlobal[nota] || 0) + valor;
+        totalGlobal += valor;
+      });
+    }
+  });
+
+  const cores = ['seg-1', 'seg-2', 'seg-3', 'seg-4', 'seg-5'];
+  const labels = ['Péssimo', 'Ruim', 'Regular', 'Bom', 'Ótimo'];
+
+  let graficoDistHTML = '';
+  if (totalGlobal === 0) {
+    graficoDistHTML = '<div class="sem-dados"><p>Sem dados suficientes</p></div>';
+  } else {
+    ['5', '4', '3', '2', '1'].forEach((nota, idx) => {
+      const qtd = distribGlobal[nota] || 0;
+      const percentual = Math.round((qtd / totalGlobal) * 100);
+
+      graficoDistHTML += `
+        <div class="grafico-barra-item">
+          <div class="grafico-barra-label">${labels[4 - idx]}</div>
+          <div class="grafico-barra-container">
+            <div class="grafico-barra-segmento ${cores[4 - idx]}" style="width:${percentual}%"></div>
+          </div>
+          <div class="grafico-barra-valor">${percentual}% (${qtd})</div>
+        </div>
+      `;
+    });
+  }
+
+  byId('graficoDistribuicao').innerHTML = graficoDistHTML;
+}
+
+function renderInsights(dados) {
+  if (dados.length === 0) {
+    byId('melhorRefeicao').textContent = '—';
+    byId('melhorRefeicaoDesc').textContent = '—';
+    byId('piorRefeicao').textContent = '—';
+    byId('piorRefeicaoDesc').textContent = '—';
+    byId('oportunidade').textContent = '—';
+    byId('oportunidadeDesc').textContent = '—';
+    return;
+  }
+
+  let melhor = { media:0, ref:'', count:0 };
+  let pior = { media:999, ref:'', count:0 };
+
+  const medias = {};
+  const contagens = {};
+
+  dados.forEach(item => {
+    const key = `${item.turnoLabel} - ${item.refeicaoLabel}`;
+    if (!medias[key]) {
+      medias[key] = 0;
+      contagens[key] = 0;
+    }
+    medias[key] += normalizarNumero(item.media, 0);
+    contagens[key]++;
+  });
+
+  for (const [key, soma] of Object.entries(medias)) {
+    const media = soma / contagens[key];
+    if (media > melhor.media && contagens[key] >= 1) {
+      melhor = { media, ref:key, count:contagens[key] };
+    }
+    if (media < pior.media && contagens[key] >= 1) {
+      pior = { media, ref:key, count:contagens[key] };
+    }
+  }
+
+  byId('melhorRefeicao').textContent = melhor.ref || '—';
+  byId('melhorRefeicaoDesc').textContent = melhor.ref ? `Média: ${melhor.media.toFixed(2)} (${melhor.count} dias)` : '—';
+
+  byId('piorRefeicao').textContent = pior.ref || '—';
+  byId('piorRefeicaoDesc').textContent = pior.ref ? `Média: ${pior.media.toFixed(2)} (${pior.count} dias)` : '—';
+
+  let oportunidade = { ref:'', votos:0, media:999 };
+  const votosPorRef = {};
+  const mediaPorRef = {};
+  const countPorRef = {};
+
+  dados.forEach(item => {
+    const key = `${item.turnoLabel} - ${item.refeicaoLabel}`;
+    if (!votosPorRef[key]) {
+      votosPorRef[key] = 0;
+      mediaPorRef[key] = 0;
+      countPorRef[key] = 0;
+    }
+    votosPorRef[key] += Number(item.total) || 0;
+    mediaPorRef[key] += normalizarNumero(item.media, 0);
+    countPorRef[key]++;
+  });
+
+  for (const [key, votos] of Object.entries(votosPorRef)) {
+    const media = mediaPorRef[key] / countPorRef[key];
+    if (votos > 10 && media < 3.5 && media < oportunidade.media) {
+      oportunidade = { ref:key, votos, media };
+    }
+  }
+
+  byId('oportunidade').textContent = oportunidade.ref || 'N/A';
+  byId('oportunidadeDesc').textContent = oportunidade.ref
+    ? `${oportunidade.votos} votos | Média ${oportunidade.media.toFixed(2)}`
+    : 'Sem dados suficientes';
+}
+
+function aplicarFiltros() {
+  const ordenacao = byId('filtroOrdenacao').value;
+  let filtrados = [...dadosCompletos];
+
+  filtrados.sort((a, b) => {
+    if (ordenacao === 'media') return normalizarNumero(b.media) - normalizarNumero(a.media);
+    if (ordenacao === 'nps') return (Number(b.nps) || 0) - (Number(a.nps) || 0);
+    if (ordenacao === 'votos') return (Number(b.total) || 0) - (Number(a.total) || 0);
+    return String(b.data).localeCompare(String(a.data));
+  });
+
+  dadosFiltrados = filtrados;
+
+  renderTabela(filtrados);
+  renderGraficos(filtrados);
+
+  const kpis = calcularKPIs(filtrados);
+  byId('kpiTotalVotos').textContent = kpis.total;
+  byId('kpiMediaGeral').textContent = kpis.media;
+  byId('kpiSatisfacao').textContent = `${kpis.positivas}%`;
+  byId('kpiNPSMedio').textContent = kpis.nps;
+
+  renderInsights(filtrados);
+}
+
+async function refreshAll() {
+  const dataInicio = byId('dataInicio').value || hojeISO();
+  const dataFim = byId('dataFim').value || hojeISO();
+
+  if (dataInicio > dataFim) {
+    mostrarAviso('A data inicial não pode ser maior que a data final.', 'erro');
+    return;
+  }
+
+  const dias = diffDias(dataInicio, dataFim);
+
+  byId('tabelaBody').innerHTML = `
+    <tr>
+      <td colspan="9">
+        <div class="loading-container">
+          <div class="spinner"></div>
+          <p>Carregando dados...</p>
+        </div>
+      </td>
+    </tr>
+  `;
+
+  byId('graficoMedia').innerHTML = '<div class="loading-container"><div class="spinner"></div></div>';
+  byId('graficoDistribuicao').innerHTML = '<div class="loading-container"><div class="spinner"></div></div>';
+
+  const dadosBrutos = await carregarTodosDados(dias);
+
+  dadosCompletos = dadosBrutos.filter(item => dentroDoPeriodo(String(item.data), dataInicio, dataFim));
+  aplicarFiltros();
+}
+
+function exportarCSV() {
+  if (dadosFiltrados.length === 0) {
+    mostrarAviso('Nenhum dado para exportar', 'atencao');
+    return;
+  }
+
+  const headers = ['Data', 'Turno', 'Refeição', 'Total Votos', 'Média', 'Positivas %', 'NPS', 'Status', 'Nota 1', 'Nota 2', 'Nota 3', 'Nota 4', 'Nota 5'];
+  const linhas = [];
+
+  dadosFiltrados.forEach(item => {
+    const dataParts = String(item.data).split('-');
+    const dataFormatada = dataParts.length === 3
+      ? `${dataParts[2]}/${dataParts[1]}/${dataParts[0]}`
+      : item.data;
+
+    const status = NPS_SIGNIFICADO(Number(item.nps) || 0).texto;
+    const dist = item.detalhes || {};
+
+    linhas.push([
+      dataFormatada,
+      item.turnoLabel,
+      item.refeicaoLabel,
+      Number(item.total) || 0,
+      normalizarNumero(item.media, 0).toFixed(2),
+      Number(item.positivas) || 0,
+      Number(item.nps) || 0,
+      status,
+      dist['1'] || 0,
+      dist['2'] || 0,
+      dist['3'] || 0,
+      dist['4'] || 0,
+      dist['5'] || 0
+    ].join(';'));
+  });
+
+  const csv = [headers.join(';'), ...linhas].join('\n');
+  const blob = new Blob(["\uFEFF" + csv], { type:'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `relatorio_fornecedor_${hojeISO()}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+(function init() {
+  const hoje = hojeISO();
+
+  byId('dataInicio').value = hoje;
+  byId('dataFim').value = hoje;
+
+  document.querySelectorAll('.periodo-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.periodo-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+
+      const dias = parseInt(btn.dataset.dias, 10) || 1;
+      byId('dataInicio').value = dataAtras(dias - 1);
+      byId('dataFim').value = hojeISO();
+
+      refreshAll();
+    });
+  });
+
+  byId('filtroTurno').addEventListener('change', refreshAll);
+  byId('filtroRefeicao').addEventListener('change', refreshAll);
+  byId('filtroOrdenacao').addEventListener('change', aplicarFiltros);
+
+  byId('btnAplicar').addEventListener('click', () => {
+    document.querySelectorAll('.periodo-btn').forEach(b => b.classList.remove('active'));
+    refreshAll();
+  });
+
+  byId('btnFull').addEventListener('click', () => {
+    const el = document.documentElement;
+    if (!document.fullscreenElement) {
+      el.requestFullscreen();
+    } else {
+      document.exitFullscreen();
+    }
+  });
+
+  byId('btnExportar').addEventListener('click', exportarCSV);
+
+  refreshAll();
+})();
+</script>
+</body>
+</html>
